@@ -1,0 +1,140 @@
+
+{% extends "base.html" %}
+
+{% block title %}Student Details | Uzima{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h3 class="mb-1">Student Details</h3>
+            <p class="text-muted mb-0">{{ student.admission_number }}</p>
+        </div>
+
+        <a href="{% url 'students:list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Students
+        </a>
+    </div>
+
+    <div class="row g-3">
+
+        <!-- Personal Information -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+
+                    <h5 class="mb-3">Personal Information</h5>
+
+                    <p><strong>Full name:</strong> {{ student.user.get_full_name|default:"—" }}</p>
+                    <p><strong>Admission number:</strong> {{ student.admission_number }}</p>
+                    <p><strong>Username:</strong> {{ student.user.username }}</p>
+                    <p><strong>Email:</strong> {{ student.user.email }}</p>
+                    <p><strong>Phone:</strong> {{ student.user.phone_number|default:"—" }}</p>
+                    <p><strong>Date of birth:</strong> {{ student.date_of_birth|date:"d M Y"|default:"—" }}</p>
+                    <p><strong>Gender:</strong> {{ student.get_gender_display|default:"—" }}</p>
+                    <p><strong>Address:</strong> {{ student.address|default:"—" }}</p>
+                    <p><strong>Admission date:</strong> {{ student.admission_date|date:"d M Y"|default:"—" }}</p>
+
+                    <hr>
+
+                    <h5 class="mb-3">Account Management</h5>
+
+                    <p class="text-muted small">
+                        Resetting the password sets it to the student's admission
+                        number. The student must change it after logging in.
+                    </p>
+
+                    <form method="post"
+                          action="{% url 'students:reset_password' student.pk %}"
+                          onsubmit="return confirm('Reset this student password to their admission number?');">
+                        {% csrf_token %}
+
+                        <button type="submit" class="btn btn-warning">
+                            <i class="bi bi-key"></i> Reset Student Password
+                        </button>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Guardian and Academic Information -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+
+                    <h5 class="mb-3">Guardian Information</h5>
+
+                    <p><strong>Guardian:</strong> {{ student.guardian_name|default:"—" }}</p>
+                    <p><strong>Guardian phone:</strong> {{ student.guardian_phone|default:"—" }}</p>
+
+                    <hr>
+
+                    <h5 class="mb-3">Academic Enrollment</h5>
+
+                    {% for enrollment in student.enrollments.all %}
+                        <div class="mb-3">
+                            <p><strong>Course:</strong> {{ enrollment.course.name }}</p>
+                            <p><strong>Academic year:</strong> {{ enrollment.academic_year.name }}</p>
+                            <p><strong>Study year:</strong> {{ enrollment.study_year }}</p>
+                            <p><strong>Status:</strong> {{ enrollment.get_status_display }}</p>
+                        </div>
+                        <hr>
+                    {% empty %}
+                        <p class="text-muted">No enrollment records found.</p>
+                    {% endfor %}
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Financial Overview -->
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div>
+                            <h5 class="mb-1">Financial Overview</h5>
+                            <p class="text-muted small mb-0">
+                                Overall balance across all academic years and semesters.
+                            </p>
+                        </div>
+
+                        <div class="text-end">
+                            <h3 class="mb-1">
+                                KES {{ overall_balance|default:0|floatformat:2 }}
+                            </h3>
+
+                            {% if overall_balance > 0 %}
+                                <span class="badge bg-danger">Outstanding Balance</span>
+                                <p class="small text-muted mb-0">Student owes the institution.</p>
+                            {% elif overall_balance < 0 %}
+                                <span class="badge bg-success">Credit Balance</span>
+                                <p class="small text-muted mb-0">Institution owes the student.</p>
+                            {% else %}
+                                <span class="badge bg-success">Account Settled</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <a href="{% url 'finance:student_account' student.pk %}"
+                       class="btn btn-primary">
+                        <i class="bi bi-wallet2"></i> Open Financial Account
+                    </a>
+
+                    <a href="{% url 'finance:student_statement' student.pk %}"
+                       class="btn btn-outline-primary">
+                        <i class="bi bi-receipt"></i> View Fee Statement
+                    </a>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

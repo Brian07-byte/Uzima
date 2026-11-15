@@ -1,0 +1,103 @@
+
+{% extends "base.html" %}
+
+{% block title %}Mark Attendance | Uzima{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="mb-1">Mark Attendance</h3>
+            <p class="text-muted mb-0">
+                {{ session.offering.course_unit.name }} ·
+                Lesson {{ session.lesson_number }} ·
+                {{ session.session_date|date:"d M Y" }}
+            </p>
+        </div>
+        <a href="{% url 'attendance:teacher_unit_detail' session.offering_id %}"
+           class="btn btn-outline-secondary">Back to Unit</a>
+    </div>
+
+    <div class="alert alert-info">
+        Record a status for every active student. Submitting this form completes
+        and locks the attendance session.
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if formset.non_form_errors %}
+        <div class="alert alert-danger">
+            {{ formset.non_form_errors }}
+        </div>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        {{ formset.management_form }}
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between">
+                <strong>Student Attendance</strong>
+                <span class="text-muted small">{{ roster|length }} students</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 55px;">#</th>
+                            <th>Admission Number</th>
+                            <th>Student Name</th>
+                            <th style="min-width: 150px;">Status</th>
+                            <th style="min-width: 190px;">Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for form in formset %}
+                        {% with enrollment=roster|slice:forloop.counter0|first %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ enrollment.student.admission_number }}</td>
+                            <td>{{ enrollment.student.user.get_full_name }}</td>
+                            <td>
+                                {{ form.enrollment_id }}
+                                {{ form.status }}
+                                {% for error in form.status.errors %}
+                                    <div class="text-danger small">{{ error }}</div>
+                                {% endfor %}
+                            </td>
+                            <td>{{ form.remarks }}</td>
+                        </tr>
+                        {% endwith %}
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">
+                                No active students are enrolled in this unit.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <span class="small text-muted">
+                    Please verify every student's status before submitting.
+                </span>
+                <button type="submit"
+                        class="btn btn-primary"
+                        {% if not roster %}disabled{% endif %}
+                        onclick="return confirm('Submit attendance and lock this session?');">
+                    Submit Attendance
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

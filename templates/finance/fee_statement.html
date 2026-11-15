@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Student Fee Statement - Uzima{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 py-0">
+
+    <!-- Header & Action Buttons Toolbar -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">
+        <div>
+            <h2 class="h5 fw-bold text-dark mb-0">Student Fee Statement</h2>
+            <div class="text-muted small fw-medium">
+                <span class="text-dark fw-semibold">{{ student.user.get_full_name }}</span> 
+                <span class="mx-1">·</span> 
+                <span class="badge bg-light text-secondary border px-2 py-1">{{ student.admission_number }}</span>
+            </div>
+        </div>
+        
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <button onclick="window.print()" class="btn btn-light border btn-sm px-3 text-secondary fw-medium">
+                <i class="bi bi-printer me-1 text-primary"></i> Print Statement
+            </button>
+            <a href="{% url 'finance:student_statement_pdf' student.pk %}" class="btn btn-outline-danger btn-sm px-3 fw-medium">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+            </a>
+            <a href="{% url 'finance:student_account' student.pk %}" class="btn btn-outline-secondary btn-sm px-3 ms-lg-2">
+                <i class="bi bi-arrow-left me-1"></i> Back to Account
+            </a>
+        </div>
+    </div>
+
+    <!-- Account Balance Card Summary -->
+    <div class="card border-0 shadow-sm rounded-3 mb-3 bg-white">
+        <div class="card-body p-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+                <div class="text-uppercase text-muted fw-semibold" style="font-size: 0.72rem; letter-spacing: .05em;">
+                    Overall Account Balance
+                </div>
+                <h3 class="fw-bold mb-0 {% if overall_balance > 0 %}text-danger{% elif overall_balance < 0 %}text-success{% else %}text-dark{% endif %}">
+                    KES {{ overall_balance|floatformat:2 }}
+                </h3>
+            </div>
+            <div>
+                {% if overall_balance > 0 %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2 fw-semibold fs-7 rounded-pill">
+                        <i class="bi bi-exclamation-circle-fill me-1"></i> Outstanding Balance
+                    </span>
+                {% elif overall_balance < 0 %}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 fw-semibold fs-7 rounded-pill">
+                        <i class="bi bi-arrow-down-left-circle-fill me-1"></i> Overpayment / Credit
+                    </span>
+                {% else %}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 fw-semibold fs-7 rounded-pill">
+                        <i class="bi bi-check-circle-fill me-1"></i> Fully Settled
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Transaction History Table Card -->
+    <div class="card border-0 shadow-sm rounded-3 bg-white">
+        <div class="card-header bg-white py-2.5 px-3 border-bottom d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold text-dark mb-0 fs-6">Transaction History Ledger</h6>
+            <span class="text-muted small">Official Financial Record</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 text-nowrap">
+                    <thead class="table-light text-muted uppercase" style="font-size: 0.75rem;">
+                        <tr>
+                            <th class="py-2.5 px-3">Date</th>
+                            <th class="py-2.5 px-3">Reference</th>
+                            <th class="py-2.5 px-3">Description</th>
+                            <th class="py-2.5 px-3">Semester</th>
+                            <th class="py-2.5 px-3">Debit (KES)</th>
+                            <th class="py-2.5 px-3">Credit (KES)</th>
+                            <th class="py-2.5 px-3">Running Balance</th>
+                            <th class="py-2.5 px-3 text-end">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in transactions %}
+                        <tr>
+                            <td class="py-2.5 px-3 text-muted small">{{ row.transaction.transaction_date|date:"d M Y H:i" }}</td>
+                            <td class="py-2.5 px-3 fw-medium text-dark">{{ row.transaction.reference }}</td>
+                            <td class="py-2.5 px-3">{{ row.transaction.description }}</td>
+                            <td class="py-2.5 px-3 text-muted">{{ row.transaction.semester.name }}</td>
+                            <td class="py-2.5 px-3 fw-medium text-danger">
+                                {% if row.transaction.debit > 0 %}KES {{ row.transaction.debit|floatformat:2 }}{% else %}-{% endif %}
+                            </td>
+                            <td class="py-2.5 px-3 fw-medium text-success">
+                                {% if row.transaction.credit > 0 %}KES {{ row.transaction.credit|floatformat:2 }}{% else %}-{% endif %}
+                            </td>
+                            <td class="py-2.5 px-3 fw-semibold text-dark">KES {{ row.running_balance|floatformat:2 }}</td>
+                            <td class="py-2.5 px-3 text-end">
+                                <span class="badge bg-light text-secondary border px-2 py-1">{{ row.transaction.get_status_display }}</span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-5">
+                                <i class="bi bi-receipt display-6 text-muted opacity-50 d-block mb-1"></i>
+                                No transactions found for this student statement.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<style>
+@media print {
+    nav, aside, .btn, footer, .border-bottom { display: none !important; }
+    body { background: white !important; color: black !important; }
+    .card { border: 0 !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; }
+    .container-fluid { max-width: 100% !important; padding: 0 !important; }
+    table { width: 100% !important; font-size: 12px !important; }
+}
+</style>
+{% endblock %}

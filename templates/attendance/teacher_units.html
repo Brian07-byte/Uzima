@@ -1,0 +1,71 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Teaching Units | Uzima{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="mb-1">Attendance Management</h3>
+            <p class="text-muted mb-0">Select a unit to manage lesson attendance.</p>
+        </div>
+        <a href="{% url 'dashboards:home' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Dashboard
+        </a>
+    </div>
+
+    <div class="row g-3">
+        {% for item in units %}
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="badge bg-primary-subtle text-primary">
+                            {{ item.offering.course_unit.code }}
+                        </span>
+                        <i class="bi bi-journal-check fs-4 text-primary"></i>
+                    </div>
+
+                    <h5 class="card-title">{{ item.offering.course_unit.name }}</h5>
+                    <p class="text-muted small mb-2">
+                        {{ item.offering.course.name }}
+                    </p>
+                    <p class="small mb-3">
+                        {{ item.offering.academic_year }}
+                        · {{ item.offering.semester }}
+                        · Year {{ item.offering.study_year }}
+                    </p>
+
+                    <div class="row text-center border-top border-bottom py-3 mb-3">
+                        <div class="col-4">
+                            <strong>{{ item.student_count }}</strong>
+                            <div class="small text-muted">Students</div>
+                        </div>
+                        <div class="col-4">
+                            <strong>{{ item.session_count }}</strong>
+                            <div class="small text-muted">Sessions</div>
+                        </div>
+                        <div class="col-4">
+                            <strong>{{ item.completed_count }}</strong>
+                            <div class="small text-muted">Completed</div>
+                        </div>
+                    </div>
+
+                    <a href="{% url 'attendance:teacher_unit_detail' item.offering.pk %}"
+                       class="btn btn-primary w-100">
+                        Manage Attendance
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info mb-0">
+                You have no active teaching unit assignments.
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

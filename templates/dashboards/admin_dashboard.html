@@ -1,0 +1,1140 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Administrator Dashboard | Uzima{% endblock %}
+
+{% block extra_css %}
+<style>
+    .admin-dashboard {
+        --dash-ink: #172b4d;
+        --dash-muted: #718096;
+        --dash-line: #e8edf4;
+    }
+
+    .dashboard-heading h2 {
+        color: var(--dash-ink);
+        letter-spacing: -.035em;
+    }
+
+    .dashboard-heading p {
+        color: var(--dash-muted);
+    }
+
+    .period-chip {
+        background: #eef4ff;
+        color: #174ea6;
+        border: 1px solid #dce8ff;
+        border-radius: 999px;
+        padding: .48rem .8rem;
+        font-size: .78rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .metric-card,
+    .analytics-card,
+    .activity-card {
+        border: 1px solid var(--dash-line);
+        border-radius: 1rem;
+        background: #fff;
+        box-shadow: 0 4px 18px rgba(23, 43, 77, .035);
+    }
+
+    .metric-card {
+        height: 100%;
+        transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .metric-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 9px 24px rgba(23, 43, 77, .08);
+    }
+
+    .metric-label {
+        color: var(--dash-muted);
+        font-size: .78rem;
+        font-weight: 600;
+    }
+
+    .metric-value {
+        color: var(--dash-ink);
+        font-size: 1.75rem;
+        line-height: 1.2;
+        font-weight: 750;
+        letter-spacing: -.04em;
+    }
+
+    .metric-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: .85rem;
+        display: grid;
+        place-items: center;
+        font-size: 1.15rem;
+        flex-shrink: 0;
+    }
+
+    .metric-foot {
+        color: var(--dash-muted);
+        font-size: .74rem;
+    }
+
+    .analytics-card .card-header,
+    .activity-card .card-header {
+        background: #fff;
+        border-bottom: 1px solid var(--dash-line);
+        border-radius: 1rem 1rem 0 0;
+        padding: 1rem 1.1rem;
+    }
+
+    .analytics-title {
+        color: var(--dash-ink);
+        font-size: .94rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .analytics-subtitle {
+        color: var(--dash-muted);
+        font-size: .75rem;
+        margin: .2rem 0 0;
+    }
+
+    .chart-wrap {
+        position: relative;
+        height: 260px;
+        width: 100%;
+    }
+
+    .chart-wrap.chart-short {
+        height: 225px;
+    }
+
+    .section-kicker {
+        color: #8a97a8;
+        font-size: .68rem;
+        font-weight: 750;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+    }
+
+    .quick-link {
+        display: flex;
+        align-items: center;
+        gap: .8rem;
+        height: 100%;
+        padding: .9rem;
+        border: 1px solid var(--dash-line);
+        border-radius: .85rem;
+        color: inherit;
+        text-decoration: none;
+        transition: .15s ease;
+    }
+
+    .quick-link:hover {
+        border-color: #b9d0f5;
+        background: #f8fbff;
+        transform: translateY(-1px);
+    }
+
+    .quick-link-icon {
+        width: 38px;
+        height: 38px;
+        flex: 0 0 38px;
+        border-radius: .7rem;
+        display: grid;
+        place-items: center;
+        background: #edf4ff;
+        color: #174ea6;
+    }
+
+    .quick-link-title {
+        font-size: .84rem;
+        font-weight: 700;
+        color: var(--dash-ink);
+    }
+
+    .quick-link-desc {
+        color: var(--dash-muted);
+        font-size: .72rem;
+    }
+
+    .table thead th {
+        color: #7a8798;
+        font-size: .68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        white-space: nowrap;
+        background: #f8fafc;
+    }
+
+    .table tbody td {
+        font-size: .82rem;
+        color: #40516a;
+        vertical-align: middle;
+    }
+
+    .empty-note {
+        color: var(--dash-muted);
+        font-size: .82rem;
+    }
+
+    @media (max-width: 575.98px) {
+        .metric-value {
+            font-size: 1.5rem;
+        }
+
+        .chart-wrap {
+            height: 230px;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+<div class="container-fluid px-0 admin-dashboard">
+
+    <!-- Dashboard Header -->
+    <div class="dashboard-heading d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <div class="section-kicker mb-2">Institution overview</div>
+            <h2 class="fw-bold mb-1">Administrator dashboard</h2>
+            <p class="mb-0">
+                Welcome back, {{ user.get_full_name|default:user.username }}.
+                Here's what's happening across Uzima.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            {% if current_academic_year %}
+                <span class="period-chip">
+                    <i class="bi bi-calendar3 me-1"></i>
+                    {{ current_academic_year.name }}
+                </span>
+            {% else %}
+                <span class="period-chip">
+                    <i class="bi bi-calendar3 me-1"></i>
+                    All academic years
+                </span>
+            {% endif %}
+
+            <span class="text-muted small bg-white border px-3 py-2 rounded-pill shadow-sm">
+                <i class="bi bi-clock me-1"></i>
+                {% now "j M Y" %}
+            </span>
+        </div>
+    </div>
+
+
+    <!-- Primary Metrics -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-md-4 col-xl-3">
+            <div class="metric-card p-3">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <span class="metric-label">Total students</span>
+                    <span class="metric-icon text-primary" style="background:#edf4ff">
+                        <i class="bi bi-people-fill"></i>
+                    </span>
+                </div>
+                <div class="metric-value">
+                    {{ total_students|default:0 }}
+                </div>
+                <div class="metric-foot mt-2">
+                    All registered student profiles
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-xl-3">
+            <div class="metric-card p-3">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <span class="metric-label">Active enrolments</span>
+                    <span class="metric-icon text-success" style="background:#eaf8f1">
+                        <i class="bi bi-person-check-fill"></i>
+                    </span>
+                </div>
+                <div class="metric-value">
+                    {{ active_student_enrollments|default:0 }}
+                </div>
+                <div class="metric-foot mt-2">
+                    {% if current_academic_year %}
+                        {{ current_academic_year.name }}
+                    {% else %}
+                        Across active academic years
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-xl-3">
+            <div class="metric-card p-3">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <span class="metric-label">Active teachers</span>
+                    <span class="metric-icon text-info" style="background:#e9f7fb">
+                        <i class="bi bi-person-workspace"></i>
+                    </span>
+                </div>
+                <div class="metric-value">
+                    {{ active_teachers|default:0 }}
+                    <span class="fs-6 text-muted fw-normal">
+                        / {{ total_teachers|default:0 }}
+                    </span>
+                </div>
+                <div class="metric-foot mt-2">
+                    Active teaching profiles
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-xl-3">
+            <div class="metric-card p-3">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <span class="metric-label">Active courses</span>
+                    <span class="metric-icon text-warning" style="background:#fff5e5">
+                        <i class="bi bi-mortarboard-fill"></i>
+                    </span>
+                </div>
+                <div class="metric-value">
+                    {{ active_courses|default:0 }}
+                    <span class="fs-6 text-muted fw-normal">
+                        / {{ total_courses|default:0 }}
+                    </span>
+                </div>
+                <div class="metric-foot mt-2">
+                    {{ active_offerings|default:0 }} active unit offerings
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- Performance Metrics -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-xl-3">
+            <div class="metric-card p-3">
+                <div class="metric-label mb-2">Attendance rate</div>
+                <div class="metric-value">
+                    {% if attendance_rate != None %}
+                        {{ attendance_rate }}%
+                    {% else %}
+                        —
+                    {% endif %}
+                </div>
+                <div class="metric-foot mt-2">
+                    Present and late records ratio
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="metric-card p-3">
+                <div class="metric-label mb-2">Marked submissions</div>
+                <div class="metric-value">
+                    {{ marked_submission_count|default:0 }}
+                </div>
+                <div class="metric-foot mt-2">
+                    Submissions with awarded marks
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="metric-card p-3">
+                <div class="metric-label mb-2">Marked-work average</div>
+                <div class="metric-value">
+                    {% if academic_average != None %}
+                        {{ academic_average }}%
+                    {% else %}
+                        —
+                    {% endif %}
+                </div>
+                <div class="metric-foot mt-2">
+                    Weighted marks against max score
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="metric-card p-3">
+                <div class="metric-label mb-2">Current high-risk records</div>
+                <div class="metric-value text-danger">
+                    {{ risk.high|default:0 }}
+                </div>
+                <div class="metric-foot mt-2">
+                    Latest prediction per active unit enrolment
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- Financial and Operational Metrics -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-xl-3">
+            <div class="metric-card p-3">
+                <div class="metric-label mb-2">Confirmed fee payments</div>
+                <div class="metric-value fs-4">
+                    KES {{ finance.payments|floatformat:2 }}
+                </div>
+                <div class="metric-foot mt-2">
+                    Confirmed payment transactions
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="metric-card p-3">
+                <div class="metric-label mb-2">Net student account balance</div>
+                <div class="metric-value fs-4">
+                    KES {{ finance.net_balance|floatformat:2 }}
+                </div>
+                <div class="metric-foot mt-2">
+                    Confirmed debits less credits
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="metric-card p-3">
+                <div class="metric-label mb-2">Teaching assignments</div>
+                <div class="metric-value">
+                    {{ total_assignments|default:0 }}
+                </div>
+                <div class="metric-foot mt-2">
+                    Teacher-to-unit allocations
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="metric-card p-3">
+                <div class="metric-label mb-2">Predicted unit enrolments</div>
+                <div class="metric-value">
+                    {{ risk.total|default:0 }}
+                </div>
+                <div class="metric-foot mt-2">
+                    Active unit enrolments monitored
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- Analytics Heading -->
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div>
+            <div class="section-kicker">Performance & activity</div>
+            <h5 class="fw-bold mb-0">Institutional analytics</h5>
+        </div>
+    </div>
+
+
+    <!-- Analytics Charts -->
+    <div class="row g-3 mb-4">
+
+        <!-- Student Admissions -->
+        <div class="col-12 col-xl-8">
+            <div class="analytics-card h-100">
+                <div class="card-header">
+                    <h6 class="analytics-title">Student admissions</h6>
+                    <p class="analytics-subtitle">
+                        New student profiles created in the last six calendar months
+                    </p>
+                </div>
+                <div class="card-body">
+                    <div class="chart-wrap">
+                        <canvas id="admissionsChart"
+                                aria-label="Monthly student admissions chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Enrolments by Course -->
+        <div class="col-12 col-xl-4">
+            <div class="analytics-card h-100">
+                <div class="card-header">
+                    <h6 class="analytics-title">Active enrolments by course</h6>
+                    <p class="analytics-subtitle">
+                        Distinct active student enrolments
+                    </p>
+                </div>
+                <div class="card-body">
+                    <div class="chart-wrap chart-short">
+                        <canvas id="courseChart"
+                                aria-label="Enrolments by course doughnut chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance Breakdown -->
+        <div class="col-12 col-xl-4">
+            <div class="analytics-card h-100">
+                <div class="card-header">
+                    <h6 class="analytics-title">Attendance breakdown</h6>
+                    <p class="analytics-subtitle">
+                        Records from completed attendance sessions
+                    </p>
+                </div>
+                <div class="card-body">
+                    <div class="chart-wrap chart-short">
+                        <canvas id="attendanceChart"
+                                aria-label="Attendance status pie chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fee Collections -->
+        <div class="col-12 col-xl-8">
+            <div class="analytics-card h-100">
+                <div class="card-header">
+                    <h6 class="analytics-title">Confirmed fee collections</h6>
+                    <p class="analytics-subtitle">
+                        Confirmed payment credits received in the last six calendar months (KES)
+                    </p>
+                </div>
+                <div class="card-body">
+                    <div class="chart-wrap">
+                        <canvas id="collectionsChart"
+                                aria-label="Monthly fee collections chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Student Risk Distribution -->
+        <div class="col-12 col-xl-5">
+            <div class="analytics-card h-100">
+                <div class="card-header">
+                    <h6 class="analytics-title">Student risk distribution</h6>
+                    <p class="analytics-subtitle">
+                        Latest prediction per active unit enrolment
+                    </p>
+                </div>
+                <div class="card-body">
+                    <div class="chart-wrap chart-short">
+                        <canvas id="riskChart"
+                                aria-label="Current student risk doughnut chart"></canvas>
+                    </div>
+                    <div class="small text-muted text-center mt-2">
+                        {{ risk.total|default:0 }} active unit enrolments with a recorded prediction
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Academic Assessment Snapshot -->
+        <div class="col-12 col-xl-7">
+            <div class="analytics-card h-100">
+                <div class="card-header">
+                    <h6 class="analytics-title">Academic assessment snapshot</h6>
+                    <p class="analytics-subtitle">Marked submissions analysis</p>
+                </div>
+
+                <div class="card-body d-flex flex-column justify-content-center py-4">
+
+                    <div class="d-flex align-items-end gap-2">
+                        <div class="display-5 fw-bold text-dark">
+                            {% if academic_average != None %}
+                                {{ academic_average }}%
+                            {% else %}
+                                —
+                            {% endif %}
+                        </div>
+                        <div class="text-muted small pb-2">
+                            weighted average of marked work
+                        </div>
+                    </div>
+
+                    <!-- Corrected progress bar -->
+                    {% with progress_value=academic_average|default:0 %}
+    <div class="progress mt-3" style="height: 10px;">
+        <div
+            class="progress-bar bg-primary academic-progress"
+            role="progressbar"
+            data-progress="{{ progress_value }}"
+            aria-valuenow="{{ progress_value }}"
+            aria-valuemin="0"
+            aria-valuemax="100">
+        </div>
+    </div>
+{% endwith %}
+
+                    <div class="small text-muted mt-3">
+                        {{ marked_submission_count|default:0 }} marked submissions included.
+                        Assessments not yet marked are not treated as zero.
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- Quick Actions -->
+    <div class="section-kicker mb-2">Administration</div>
+    <h5 class="fw-bold mb-3">Quick actions</h5>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <a class="quick-link" href="{% url 'students:list' %}">
+                <span class="quick-link-icon">
+                    <i class="bi bi-people"></i>
+                </span>
+                <span>
+                    <span class="quick-link-title d-block">Student management</span>
+                    <span class="quick-link-desc">Register and manage student records</span>
+                </span>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <a class="quick-link" href="{% url 'teachers:list' %}">
+                <span class="quick-link-icon">
+                    <i class="bi bi-person-badge"></i>
+                </span>
+                <span>
+                    <span class="quick-link-title d-block">Teacher management</span>
+                    <span class="quick-link-desc">Manage teaching staff profiles</span>
+                </span>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <a class="quick-link" href="{% url 'teachers:assignments' %}">
+                <span class="quick-link-icon">
+                    <i class="bi bi-journal-check"></i>
+                </span>
+                <span>
+                    <span class="quick-link-title d-block">Teaching assignments</span>
+                    <span class="quick-link-desc">Allocate teachers to course units</span>
+                </span>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <a class="quick-link" href="{% url 'reports:dashboard' %}">
+                <span class="quick-link-icon">
+                    <i class="bi bi-file-earmark-bar-graph"></i>
+                </span>
+                <span>
+                    <span class="quick-link-title d-block">Reports centre</span>
+                    <span class="quick-link-desc">Open institutional reporting</span>
+                </span>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <a class="quick-link" href="{% url 'finance:dashboard' %}">
+                <span class="quick-link-icon">
+                    <i class="bi bi-cash-stack"></i>
+                </span>
+                <span>
+                    <span class="quick-link-title d-block">Finance overview</span>
+                    <span class="quick-link-desc">Review fees and transactions</span>
+                </span>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <a class="quick-link" href="{% url 'risk_predictions:admin_dashboard' %}">
+                <span class="quick-link-icon">
+                    <i class="bi bi-activity"></i>
+                </span>
+                <span>
+                    <span class="quick-link-title d-block">Student risk monitoring</span>
+                    <span class="quick-link-desc">Review predictions and interventions</span>
+                </span>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <a class="quick-link" href="{% url 'teachers:units' %}">
+                <span class="quick-link-icon">
+                    <i class="bi bi-journals"></i>
+                </span>
+                <span>
+                    <span class="quick-link-title d-block">Unit enrolment</span>
+                    <span class="quick-link-desc">Manage course unit registrations</span>
+                </span>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <a class="quick-link" href="{% url 'accounts:register_finance_officer' %}">
+                <span class="quick-link-icon">
+                    <i class="bi bi-person-plus"></i>
+                </span>
+                <span>
+                    <span class="quick-link-title d-block">Add finance officer</span>
+                    <span class="quick-link-desc">Create a finance staff account</span>
+                </span>
+            </a>
+        </div>
+
+    </div>
+
+
+    <!-- Recent Activity Tables -->
+    <div class="row g-3">
+
+        <!-- Recent Teaching Assignments -->
+        <div class="col-12 col-xl-7">
+            <div class="activity-card h-100">
+
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="analytics-title">Recent teaching assignments</h6>
+                        <p class="analytics-subtitle">
+                            Latest teacher-to-unit allocations
+                        </p>
+                    </div>
+
+                    <a href="{% url 'teachers:assignments' %}"
+                       class="small text-decoration-none fw-semibold">
+                        View all
+                    </a>
+                </div>
+
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+
+                            <thead>
+                                <tr>
+                                    <th class="ps-3">Teacher</th>
+                                    <th>Course unit</th>
+                                    <th>Course</th>
+                                    <th>Academic year</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for assignment in recent_assignments %}
+                                    <tr>
+                                        <td class="ps-3 fw-semibold">
+                                            {{ assignment.teacher.user.get_full_name|default:assignment.teacher.employee_number }}
+                                        </td>
+                                        <td>
+                                            {{ assignment.offering.course_unit.code }}
+                                            ·
+                                            {{ assignment.offering.course_unit.name }}
+                                        </td>
+                                        <td>
+                                            {{ assignment.offering.course.name }}
+                                        </td>
+                                        <td>
+                                            {{ assignment.offering.academic_year.name }}
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="4" class="text-center py-4 empty-note">
+                                            No teaching assignments have been created yet.
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+
+        <!-- Recently Registered Students -->
+        <div class="col-12 col-xl-5">
+            <div class="activity-card h-100">
+
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="analytics-title">Recently registered students</h6>
+                        <p class="analytics-subtitle">
+                            Latest student profiles created
+                        </p>
+                    </div>
+
+                    <a href="{% url 'students:list' %}"
+                       class="small text-decoration-none fw-semibold">
+                        View all
+                    </a>
+                </div>
+
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+
+                            <thead>
+                                <tr>
+                                    <th class="ps-3">Student</th>
+                                    <th>Admission no.</th>
+                                    <th class="text-end pe-3">Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for student in recent_students %}
+                                    <tr>
+                                        <td class="ps-3">
+                                            <div class="fw-semibold">
+                                                {{ student.user.get_full_name|default:student.user.username }}
+                                            </div>
+                                            <div class="small text-muted">
+                                                {{ student.user.email }}
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            {{ student.admission_number }}
+                                        </td>
+
+                                        <td class="text-end pe-3">
+                                            <a href="{% url 'students:detail' student.pk %}"
+                                               class="btn btn-sm btn-light border">
+                                                Open
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="3" class="text-center py-4 empty-note">
+                                            No student profiles found.
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- Chart Data -->
+{{ admission_chart|json_script:"admissions-data" }}
+{{ course_chart|json_script:"courses-data" }}
+{{ attendance_chart|json_script:"attendance-data" }}
+{{ collection_chart|json_script:"collections-data" }}
+{{ risk_chart|json_script:"risk-data" }}
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    /*
+     * Safely read JSON chart data generated by Django.
+     */
+    const readData = (id) => {
+        const node = document.getElementById(id);
+
+        if (!node) {
+            return {
+                labels: [],
+                values: []
+            };
+        }
+
+        try {
+            return JSON.parse(node.textContent);
+        } catch (error) {
+            console.warn("Failed to parse chart payload for #" + id, error);
+
+            return {
+                labels: [],
+                values: []
+            };
+        }
+    };
+
+
+    /*
+     * Chart colours and common legend configuration.
+     */
+    const palette = [
+        '#174ea6',
+        '#2d9cdb',
+        '#27ae60',
+        '#f2c94c',
+        '#eb5757',
+        '#9b51e0',
+        '#56ccf2',
+        '#828282'
+    ];
+
+    const commonLegend = {
+        position: 'bottom',
+        labels: {
+            usePointStyle: true,
+            boxWidth: 8,
+            padding: 16,
+            color: '#65758b',
+            font: {
+                size: 11
+            }
+        }
+    };
+
+
+    /*
+     * Reusable doughnut chart function.
+     */
+    const makeDoughnut = (id, data, colors = palette) => {
+
+        const canvas = document.getElementById(id);
+
+        if (!canvas) {
+            return;
+        }
+
+        const existing = Chart.getChart(canvas);
+
+        if (existing) {
+            existing.destroy();
+        }
+
+        if (!data || !data.values || data.values.length === 0) {
+            return;
+        }
+
+        new Chart(canvas, {
+            type: 'doughnut',
+
+            data: {
+                labels: data.labels,
+
+                datasets: [{
+                    data: data.values,
+                    backgroundColor: colors,
+                    borderWidth: 2,
+                    borderColor: '#fff',
+                    hoverOffset: 5
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                cutout: '62%',
+
+                plugins: {
+                    legend: commonLegend
+                }
+            }
+        });
+    };
+
+
+    /*
+     * Student Admissions Line Chart.
+     */
+    const admissions = readData('admissions-data');
+    const admissionsCanvas = document.getElementById('admissionsChart');
+
+    if (admissionsCanvas) {
+
+        const existing = Chart.getChart(admissionsCanvas);
+
+        if (existing) {
+            existing.destroy();
+        }
+
+        if (admissions.labels && admissions.labels.length > 0) {
+
+            new Chart(admissionsCanvas, {
+                type: 'line',
+
+                data: {
+                    labels: admissions.labels,
+
+                    datasets: [{
+                        label: 'New students',
+                        data: admissions.values,
+                        borderColor: '#174ea6',
+                        backgroundColor: 'rgba(23,78,166,.10)',
+                        fill: true,
+                        tension: .35,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#174ea6'
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            },
+                            grid: {
+                                color: '#edf1f6'
+                            }
+                        },
+
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+
+    /*
+     * Enrolment, attendance and risk doughnut charts.
+     */
+    makeDoughnut(
+        'courseChart',
+        readData('courses-data')
+    );
+
+    makeDoughnut(
+        'attendanceChart',
+        readData('attendance-data'),
+        ['#27ae60', '#eb5757', '#f2c94c', '#2d9cdb']
+    );
+
+    makeDoughnut(
+        'riskChart',
+        readData('risk-data'),
+        ['#eb5757', '#f2994a', '#27ae60', '#9aa5b1']
+    );
+
+
+    /*
+     * Monthly Fee Collections Bar Chart.
+     */
+    const collections = readData('collections-data');
+    const collectionsCanvas = document.getElementById('collectionsChart');
+
+    if (collectionsCanvas) {
+
+        const existing = Chart.getChart(collectionsCanvas);
+
+        if (existing) {
+            existing.destroy();
+        }
+
+        if (collections.labels && collections.labels.length > 0) {
+
+            new Chart(collectionsCanvas, {
+                type: 'bar',
+
+                data: {
+                    labels: collections.labels,
+
+                    datasets: [{
+                        label: 'Confirmed payments (KES)',
+                        data: collections.values,
+                        backgroundColor: '#2d9cdb',
+                        borderRadius: 6,
+                        maxBarThickness: 42
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => {
+                                    return 'KES ' +
+                                        Number(context.raw).toLocaleString(
+                                            'en-KE',
+                                            {
+                                                maximumFractionDigits: 2
+                                            }
+                                        );
+                                }
+                            }
+                        }
+                    },
+
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+
+                            grid: {
+                                color: '#edf1f6'
+                            },
+
+                            ticks: {
+                                callback: (value) => {
+                                    return 'KES ' +
+                                        Number(value).toLocaleString('en-KE');
+                                }
+                            }
+                        },
+
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+});
+
+document.querySelectorAll(".academic-progress").forEach((bar) => {
+    const value = Number(bar.dataset.progress);
+    const safeValue = Number.isFinite(value)
+        ? Math.min(100, Math.max(0, value))
+        : 0;
+
+    bar.style.width = `${safeValue}%`;
+});
+</script>
+{% endblock %}

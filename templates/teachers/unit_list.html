@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}My Teaching Units | Uzima{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1">My Teaching Units</h3>
+        <p class="text-muted mb-0">Open a unit to manage its students, attendance and academic activities.</p>
+    </div>
+
+    <div class="row g-3">
+        {% for assignment in assignments %}
+            <div class="col-12 col-md-6 col-xl-4">
+                <div class="course-card p-3">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <span class="badge bg-primary-subtle text-primary">{{ assignment.offering.course_unit.code }}</span>
+                        <i class="bi bi-journal-bookmark fs-4 text-primary"></i>
+                    </div>
+                    <h5 class="fw-bold mb-1">{{ assignment.offering.course_unit.name }}</h5>
+                    <p class="text-muted small mb-2">{{ assignment.offering.course.name }}</p>
+                    <p class="text-muted small mb-3">
+                        {{ assignment.offering.academic_year.name }} ·
+                        {{ assignment.offering.semester.name }} ·
+                        Year {{ assignment.offering.study_year }}
+                    </p>
+
+                    <div class="d-flex justify-content-between align-items-center border-top pt-3">
+                        <span class="small text-muted">
+                            <i class="bi bi-people me-1"></i> {{ assignment.enrolled_count }} students
+                        </span>
+                        <a href="{% url 'teachers:unit_detail' assignment.offering.pk %}"
+                           class="btn btn-sm btn-primary">
+                            Open Unit <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="card content-card">
+                    <div class="card-body text-center py-5">
+                        <i class="bi bi-journal-x fs-1 text-muted"></i>
+                        <h5 class="fw-bold mt-3">No teaching units assigned</h5>
+                        <p class="text-muted mb-0">Contact the administrator if you believe an assignment is missing.</p>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

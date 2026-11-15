@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Create Fee Structure - Uzima{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 py-0">
+
+    <!-- Header Toolbar -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">
+        <div>
+            <h2 class="h5 fw-bold text-dark mb-0">Create Fee Structure</h2>
+            <p class="text-muted small mb-0">Define tuition and fee structures for a specific course and semester.</p>
+        </div>
+        <a href="{% url 'finance:dashboard' %}" class="btn btn-outline-secondary btn-sm px-3">
+            <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <!-- Centered Form Card Container -->
+    <div class="row justify-content-center">
+        <div class="col-xl-8 col-lg-10">
+            <div class="card border-0 shadow-sm rounded-3 bg-white">
+                <div class="card-body p-4">
+                    
+                    <form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        
+                        <!-- Rendered Django Form Fields wrapper -->
+                        <div class="fee-structure-form-fields">
+                            {{ form.as_p }}
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top mt-4">
+                            <a href="{% url 'finance:dashboard' %}" class="btn btn-light border btn-sm px-4 text-secondary">
+                                Cancel
+                            </a>
+                            <button class="btn btn-primary btn-sm px-4 fw-medium" type="submit">
+                                <i class="bi bi-check2-circle me-1"></i> Save Fee Structure
+                            </button>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Auto-apply Bootstrap styling classes to standard Django form paragraphs -->
+<style>
+    .fee-structure-form-fields p {
+        margin-bottom: 1rem;
+    }
+    .fee-structure-form-fields label {
+        font-weight: 500;
+        font-size: 0.85rem;
+        color: #526174;
+        margin-bottom: 0.35rem;
+    }
+    .fee-structure-form-fields input,
+    .fee-structure-form-fields select,
+    .fee-structure-form-fields textarea {
+        display: block;
+        width: 100%;
+        padding: 0.45rem 0.75rem;
+        font-size: 0.9rem;
+        font-weight: 400;
+        line-height: 1.5;
+        color: #263445;
+        background-color: #fff;
+        background-clip: padding-box;
+        border: 1px solid #ced4da;
+        appearance: none;
+        border-radius: 0.375rem;
+        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    }
+    .fee-structure-form-fields input:focus,
+    .fee-structure-form-fields select:focus,
+    .fee-structure-form-fields textarea:focus {
+        color: #263445;
+        background-color: #fff;
+        border-color: #86b7fe;
+        outline: 0;
+        box-shadow: 0 0 0 0.25rem rgba(23, 78, 166, 0.15);
+    }
+    .fee-structure-form-fields .helptext {
+        display: block;
+        margin-top: 0.25rem;
+        font-size: 0.75rem;
+        color: #7b8794;
+    }
+    .fee-structure-form-fields .errorlist {
+        list-style: none;
+        padding-left: 0;
+        margin-top: 0.25rem;
+        margin-bottom: 0;
+        font-size: 0.75rem;
+        color: #dc3545;
+    }
+</style>
+{% endblock %}

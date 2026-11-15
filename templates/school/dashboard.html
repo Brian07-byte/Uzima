@@ -1,0 +1,176 @@
+
+{% extends "base.html" %}
+
+{% block title %}School Management | Uzima{% endblock %}
+
+{% block content %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">School Management</h4>
+        <p class="text-muted mb-0">
+            Manage the academic structure and programme information.
+        </p>
+    </div>
+
+    <a href="{% url 'dashboards:home' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left"></i> Back to Main Dashboard
+    </a>
+</div>
+
+<!-- Academic status -->
+<div class="row g-3 mb-4">
+
+    <div class="col-md-6">
+        <div class="school-status-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <small class="text-muted">Current Academic Year</small>
+                    <h5 class="fw-bold mb-0 mt-1">
+                        {% if current_academic_year %}
+                            {{ current_academic_year.name }}
+                        {% else %}
+                            Not configured
+                        {% endif %}
+                    </h5>
+                </div>
+                <div class="school-status-icon">📅</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="school-status-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <small class="text-muted">Current Semester</small>
+                    <h5 class="fw-bold mb-0 mt-1">
+                        {% if current_semester %}
+                            {{ current_semester.name }}
+                        {% else %}
+                            Not configured
+                        {% endif %}
+                    </h5>
+                </div>
+                <div class="school-status-icon">📚</div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Summary counts -->
+<div class="row g-3 mb-4">
+
+    <div class="col-6 col-md">
+        <div class="school-count-card">
+            <small>Academic Years</small>
+            <h3>{{ academic_year_count }}</h3>
+        </div>
+    </div>
+
+    <div class="col-6 col-md">
+        <div class="school-count-card">
+            <small>Semesters</small>
+            <h3>{{ semester_count }}</h3>
+        </div>
+    </div>
+
+    <div class="col-6 col-md">
+        <div class="school-count-card">
+            <small>Courses</small>
+            <h3>{{ course_count }}</h3>
+        </div>
+    </div>
+
+    <div class="col-6 col-md">
+        <div class="school-count-card">
+            <small>Course Units</small>
+            <h3>{{ course_unit_count }}</h3>
+        </div>
+    </div>
+
+    <div class="col-6 col-md">
+        <div class="school-count-card">
+            <small>Unit Offerings</small>
+            <h3>{{ offering_count }}</h3>
+        </div>
+    </div>
+
+</div>
+
+<!-- Management sections -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h5 class="fw-bold mb-1">Academic Setup</h5>
+        <p class="text-muted small mb-0">
+            Select an area to manage its records.
+        </p>
+    </div>
+</div>
+
+<div class="row g-3">
+
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="school-module-card">
+            <div class="school-module-icon">📅</div>
+            <h6>Academic Years</h6>
+            <p>Define academic years, dates and the current academic year.</p>
+            <a href="{% url 'school:academic_year_list' %}"
+               class="btn btn-outline-primary btn-sm">
+                Manage Academic Years
+            </a>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="school-module-card">
+            <div class="school-module-icon">🗓️</div>
+            <h6>Semesters</h6>
+            <p>Organise semesters within their respective academic years.</p>
+            <a href="{% url 'school:semester_list' %}"
+               class="btn btn-outline-primary btn-sm">
+                Manage Semesters
+            </a>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="school-module-card">
+            <div class="school-module-icon">🎓</div>
+            <h6>Courses</h6>
+            <p>Register and manage the programmes offered by the institution.</p>
+            <a href="{% url 'school:course_list' %}"
+               class="btn btn-outline-primary btn-sm">
+                Manage Courses
+            </a>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="school-module-card">
+            <div class="school-module-icon">📖</div>
+            <h6>Course Units</h6>
+            <p>Create and maintain reusable course unit definitions.</p>
+            <a href="{% url 'school:course_unit_list' %}"
+               class="btn btn-outline-primary btn-sm">
+                Manage Course Units
+            </a>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="school-module-card">
+            <div class="school-module-icon">🔗</div>
+            <h6>Course Unit Offerings</h6>
+            <p>Assign course units to courses, study years and semesters.</p>
+            <a href="{% url 'school:offering_list' %}"
+               class="btn btn-outline-primary btn-sm">
+                Manage Offerings
+            </a>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

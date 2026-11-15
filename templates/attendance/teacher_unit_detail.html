@@ -1,0 +1,128 @@
+
+{% extends "base.html" %}
+
+{% block title %}Unit Attendance | Uzima{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="mb-1">{{ offering.course_unit.name }}</h3>
+            <p class="text-muted mb-0">
+                {{ offering.course.name }} · {{ offering.course_unit.code }}
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'attendance:teacher_units' %}"
+               class="btn btn-outline-secondary">Back to Units</a>
+            <a href="{% url 'attendance:create_session' offering.pk %}"
+               class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> New Session
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small">Enrolled Students</div>
+                    <h3 class="mb-0">{{ students|length }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small">Attendance Sessions</div>
+                    <h3 class="mb-0">{{ sessions|length }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Attendance Sessions</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Lesson</th>
+                        <th>Topic</th>
+                        <th>Status</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for session in sessions %}
+                    <tr>
+                        <td>{{ session.session_date|date:"d M Y" }}</td>
+                        <td>{{ session.lesson_number }}</td>
+                        <td>{{ session.topic|default:"—" }}</td>
+                        <td>
+                            {% if session.status == "COMPLETED" %}
+                                <span class="badge bg-success">Completed</span>
+                            {% elif session.status == "CANCELLED" %}
+                                <span class="badge bg-secondary">Cancelled</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">Scheduled</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if session.status == "SCHEDULED" %}
+                                <a href="{% url 'attendance:mark' session.pk %}"
+                                   class="btn btn-sm btn-primary">Mark Attendance</a>
+                            {% else %}
+                                <a href="{% url 'attendance:session_detail' session.pk %}"
+                                   class="btn btn-sm btn-outline-primary">View</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">
+                            No attendance sessions have been created for this unit.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Active Unit Roster</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Admission Number</th>
+                        <th>Student</th>
+                        <th>Enrollment Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for enrollment in students %}
+                    <tr>
+                        <td>{{ enrollment.student.admission_number }}</td>
+                        <td>{{ enrollment.student.user.get_full_name }}</td>
+                        <td>{{ enrollment.enrollment_date|date:"d M Y" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" class="text-center text-muted py-3">
+                            No active students are enrolled in this unit.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

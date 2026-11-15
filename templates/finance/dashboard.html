@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block title %}Finance Dashboard | Uzima{% endblock %}
+
+{% block extra_css %}
+<style>
+    .finance-dashboard {
+        --finance-ink: #172b4d;
+        --finance-muted: #718096;
+        --finance-line: #e8edf4;
+        --finance-primary: #174ea6;
+        color: var(--finance-ink);
+    }
+    .finance-heading h2 { letter-spacing: -.04em; color: var(--finance-ink); }
+    .finance-eyebrow { font-size: .7rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: #718096; }
+    .finance-card, .finance-panel {
+        height: 100%; background: #fff; border: 1px solid var(--finance-line);
+        border-radius: 1rem; box-shadow: 0 5px 22px rgba(23,43,77,.045);
+    }
+    .finance-card { padding: 1.1rem; }
+    .finance-card-top { display:flex; align-items:center; justify-content:space-between; gap:.7rem; }
+    .finance-card-label { color: var(--finance-muted); font-size: .76rem; font-weight: 700; }
+    .finance-card-value { margin-top: .75rem; font-size: clamp(1.2rem, 2vw, 1.7rem); line-height:1.15; font-weight:800; letter-spacing:-.045em; color:var(--finance-ink); overflow-wrap:anywhere; }
+    .finance-card-note { margin-top:.45rem; color:var(--finance-muted); font-size:.72rem; }
+    .finance-icon { width:2.45rem; height:2.45rem; flex:0 0 2.45rem; display:grid; place-items:center; border-radius:.8rem; background:#edf4ff; color:#174ea6; font-size:1.1rem; }
+    .finance-panel-heading { padding:1rem 1.1rem; border-bottom:1px solid var(--finance-line); }
+    .finance-panel-title { font-size:.9rem; font-weight:800; color:var(--finance-ink); }
+    .finance-panel-subtitle { margin-top:.2rem; font-size:.72rem; color:var(--finance-muted); }
+    .finance-chart { position:relative; height:260px; padding:1rem; }
+    .finance-chart.compact { height:245px; }
+    .finance-table thead th { padding:.8rem 1rem; background:#f8fafc; color:#7a8798; font-size:.66rem; font-weight:800; text-transform:uppercase; letter-spacing:.06em; white-space:nowrap; border-bottom:1px solid var(--finance-line); }
+    .finance-table tbody td { padding:.8rem 1rem; color:#40516a; font-size:.79rem; vertical-align:middle; }
+    .finance-table tbody tr:last-child td { border-bottom:0; }
+    .finance-quick-link { display:flex; align-items:center; gap:.8rem; height:100%; padding:.9rem; border:1px solid var(--finance-line); border-radius:.9rem; color:inherit; text-decoration:none; transition:all .18s ease; background:#fff; }
+    .finance-quick-link:hover { transform:translateY(-2px); border-color:#b8cdef; background:#f8fbff; color:inherit; }
+    .finance-quick-link i { width:2.25rem; height:2.25rem; display:grid; place-items:center; border-radius:.7rem; background:#edf4ff; color:#174ea6; font-size:1.05rem; }
+    .finance-quick-link strong { display:block; font-size:.8rem; }
+    .finance-quick-link small { color:var(--finance-muted); font-size:.7rem; }
+    .finance-pill { display:inline-flex; align-items:center; gap:.35rem; padding:.3rem .55rem; border-radius:999px; background:#f3f6fa; color:#526176; font-size:.67rem; font-weight:700; }
+    .finance-empty { padding:2rem 1rem !important; color:var(--finance-muted) !important; text-align:center; }
+    @media(max-width:575.98px) { .finance-chart {height:225px;} .finance-card {padding:.9rem;} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 finance-dashboard">
+    <div class="finance-heading d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+        <div>
+            <div class="finance-eyebrow mb-2">Financial operations</div>
+            <h2 class="fw-bold mb-1">Finance dashboard</h2>
+            <p class="text-muted mb-0 small">A live overview of collections, receivables, invoices and ledger activity.</p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="finance-pill"><i class="bi bi-calendar3"></i> {{ today|date:"j M Y" }}</span>
+            <a href="{% url 'finance:student_search' %}" class="btn btn-primary btn-sm px-3"><i class="bi bi-search me-1"></i> Student account</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-xl-3"><div class="finance-card">
+            <div class="finance-card-top"><span class="finance-card-label">Total collections</span><span class="finance-icon"><i class="bi bi-cash-stack"></i></span></div>
+            <div class="finance-card-value">KES {{ total_collections|floatformat:2 }}</div>
+            <div class="finance-card-note">Confirmed payments, excluding reversed entries</div>
+        </div></div>
+        <div class="col-6 col-xl-3"><div class="finance-card">
+            <div class="finance-card-top"><span class="finance-card-label">Outstanding invoices</span><span class="finance-icon" style="background:#fff1f0;color:#d64545"><i class="bi bi-exclamation-circle"></i></span></div>
+            <div class="finance-card-value">KES {{ total_outstanding|floatformat:2 }}</div>
+            <div class="finance-card-note">{{ outstanding_invoices }} issued invoices with a positive balance</div>
+        </div></div>
+        <div class="col-6 col-xl-3"><div class="finance-card">
+            <div class="finance-card-top"><span class="finance-card-label">Collected this month</span><span class="finance-icon" style="background:#eaf8f1;color:#219653"><i class="bi bi-calendar-check"></i></span></div>
+            <div class="finance-card-value">KES {{ collections_this_month|floatformat:2 }}</div>
+            <div class="finance-card-note">Today's collections: KES {{ collections_today|floatformat:2 }}</div>
+        </div></div>
+        <div class="col-6 col-xl-3"><div class="finance-card">
+            <div class="finance-card-top"><span class="finance-card-label">Overdue invoices</span><span class="finance-icon" style="background:#fff6e8;color:#bd7810"><i class="bi bi-clock-history"></i></span></div>
+            <div class="finance-card-value">{{ overdue_invoices }}</div>
+            <div class="finance-card-note">Issued invoices past their due date with a remaining balance</div>
+        </div></div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3"><div class="finance-card">
+            <div class="finance-card-top"><span class="finance-card-label">Issued invoices</span><span class="finance-icon"><i class="bi bi-receipt"></i></span></div>
+            <div class="finance-card-value">{{ total_invoices }}</div>
+            <div class="finance-card-note">{{ paid_invoices }} settled · {{ outstanding_invoices }} outstanding</div>
+        </div></div>
+        <div class="col-6 col-lg-3"><div class="finance-card">
+            <div class="finance-card-top"><span class="finance-card-label">Students with balances</span><span class="finance-icon" style="background:#f1edff;color:#7952b3"><i class="bi bi-people"></i></span></div>
+            <div class="finance-card-value">{{ students_with_balance }}</div>
+            <div class="finance-card-note">Positive confirmed ledger balances</div>
+        </div></div>
+        <div class="col-6 col-lg-3"><div class="finance-card">
+            <div class="finance-card-top"><span class="finance-card-label">Pending transactions</span><span class="finance-icon" style="background:#fff6e8;color:#bd7810"><i class="bi bi-hourglass-split"></i></span></div>
+            <div class="finance-card-value">{{ pending_transactions }}</div>
+            <div class="finance-card-note">Awaiting confirmation</div>
+        </div></div>
+        <div class="col-6 col-lg-3"><div class="finance-card">
+            <div class="finance-card-top"><span class="finance-card-label">Active fee structures</span><span class="finance-icon" style="background:#eaf8f1;color:#219653"><i class="bi bi-journal-check"></i></span></div>
+            <div class="finance-card-value">{{ active_fee_structures }}</div>
+            <div class="finance-card-note">{{ total_fee_structures }} total configured schedules</div>
+        </div></div>
+    </div>
+
+    <div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-3">
+        <div><div class="finance-eyebrow">Performance and reconciliation</div><h5 class="fw-bold mb-0">Collection analytics</h5></div>
+        <span class="small text-muted">Amounts in Kenyan shillings (KES)</span>
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-xl-7"><section class="finance-panel">
+            <div class="finance-panel-heading"><div class="finance-panel-title">Monthly collections</div><div class="finance-panel-subtitle">Confirmed payments over the last six calendar months</div></div>
+            <div class="finance-chart"><canvas id="financeCollectionsChart" aria-label="Monthly collections chart"></canvas></div>
+        </section></div>
+        <div class="col-12 col-md-6 col-xl-5"><section class="finance-panel">
+            <div class="finance-panel-heading"><div class="finance-panel-title">Invoice settlement</div><div class="finance-panel-subtitle">Issued invoices grouped by remaining balance</div></div>
+            <div class="finance-chart compact"><canvas id="financeInvoiceChart" aria-label="Invoice settlement chart"></canvas></div>
+        </section></div>
+        <div class="col-12 col-md-6 col-xl-5"><section class="finance-panel">
+            <div class="finance-panel-heading"><div class="finance-panel-title">Payment methods</div><div class="finance-panel-subtitle">Confirmed payments excluding reversed entries</div></div>
+            <div class="finance-chart compact"><canvas id="financeMethodChart" aria-label="Payment methods chart"></canvas></div>
+        </section></div>
+        <div class="col-12 col-xl-7"><section class="finance-panel">
+            <div class="finance-panel-heading"><div class="finance-panel-title">Transaction statuses</div><div class="finance-panel-subtitle">All ledger entries, including pending, failed and cancelled transactions</div></div>
+            <div class="finance-chart"><canvas id="financeStatusChart" aria-label="Transaction status chart"></canvas></div>
+        </section></div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-xl-5"><section class="finance-panel">
+            <div class="finance-panel-heading"><div class="finance-panel-title">Largest outstanding student balances</div><div class="finance-panel-subtitle">Positive confirmed ledger balance, highest first</div></div>
+            <div class="table-responsive"><table class="table finance-table table-hover mb-0">
+                <thead><tr><th>Student</th><th>Admission no.</th><th class="text-end">Balance</th></tr></thead>
+                <tbody>{% for item in outstanding_students %}<tr>
+                    <td class="fw-semibold">{{ item.name|default:"Student" }}</td><td>{{ item.admission_number }}</td><td class="text-end fw-bold text-danger">{{ item.balance|floatformat:2 }}</td>
+                </tr>{% empty %}<tr><td colspan="3" class="finance-empty">No positive student balances found.</td></tr>{% endfor %}</tbody>
+            </table></div>
+        </section></div>
+        <div class="col-12 col-xl-7"><section class="finance-panel">
+            <div class="finance-panel-heading"><div class="finance-panel-title">Recent transactions</div><div class="finance-panel-subtitle">Latest ledger activity, including non-confirmed transactions</div></div>
+            <div class="table-responsive"><table class="table finance-table table-hover mb-0">
+                <thead><tr><th>Reference</th><th>Student</th><th>Type</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+                <tbody>{% for item in recent_transactions %}<tr>
+                    <td class="fw-semibold">{{ item.reference }}</td>
+                    <td><a href="{% url 'finance:student_account' item.student_id %}" class="text-decoration-none">{{ item.student.admission_number }}</a></td>
+                    <td>{{ item.get_transaction_type_display }}</td>
+                    <td>{% if item.debit %}<span class="text-danger">Dr {{ item.debit|floatformat:2 }}</span>{% else %}<span class="text-success">Cr {{ item.credit|floatformat:2 }}</span>{% endif %}</td>
+                    <td><span class="badge rounded-pill {% if item.status == 'CONFIRMED' %}text-bg-success{% elif item.status == 'FAILED' %}text-bg-danger{% elif item.status == 'PENDING' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ item.get_status_display }}</span></td>
+                    <td class="text-muted text-nowrap">{{ item.transaction_date|date:"d M Y" }}</td>
+                </tr>{% empty %}<tr><td colspan="6" class="finance-empty">No transactions recorded yet.</td></tr>{% endfor %}</tbody>
+            </table></div>
+        </section></div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12 col-md-4"><a class="finance-quick-link" href="{% url 'finance:student_search' %}"><i class="bi bi-search"></i><span><strong>Student accounts</strong><small>Search students and review balances</small></span></a></div>
+        <div class="col-12 col-md-4"><a class="finance-quick-link" href="{% url 'finance:invoice_create' %}"><i class="bi bi-file-earmark-plus"></i><span><strong>Issue invoice</strong><small>Create a fee invoice for a student</small></span></a></div>
+        <div class="col-12 col-md-4"><a class="finance-quick-link" href="{% url 'finance:adjustment_create' %}"><i class="bi bi-sliders"></i><span><strong>Account adjustments</strong><small>Record authorised ledger corrections</small></span></a></div>
+        {% if request.user.is_superuser or request.user.role == "ADMIN" %}
+        <div class="col-12 col-md-4"><a class="finance-quick-link" href="{% url 'finance:fee_structure_create' %}"><i class="bi bi-journal-text"></i><span><strong>Fee structures</strong><small>Configure course fee schedules</small></span></a></div>
+        {% endif %}
+    </div>
+</div>
+
+{{ monthly_collection_chart|json_script:"finance-monthly-data" }}
+{{ payment_method_chart|json_script:"finance-method-data" }}
+{{ transaction_status_chart|json_script:"finance-status-data" }}
+{{ invoice_collection_chart|json_script:"finance-invoice-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+(() => {
+    const readData = (id) => {
+        const element = document.getElementById(id);
+        if (!element) return { labels: [], values: [] };
+        try { return JSON.parse(element.textContent); }
+        catch (error) { return { labels: [], values: [] }; }
+    };
+    const palette = ['#174ea6', '#2d9cdb', '#27ae60', '#f2c94c', '#eb5757', '#9b51e0', '#56ccf2'];
+    const legend = {
+        position: 'bottom',
+        labels: { usePointStyle: true, boxWidth: 8, padding: 15, color: '#65758b', font: { size: 11 } }
+    };
+    const money = value => 'KES ' + Number(value || 0).toLocaleString('en-KE', { maximumFractionDigits: 2 });
+
+    const monthly = readData('finance-monthly-data');
+    const monthlyCanvas = document.getElementById('financeCollectionsChart');
+    if (monthlyCanvas) {
+        new Chart(monthlyCanvas, {
+            type: 'line',
+            data: { labels: monthly.labels, datasets: [{
+                label: 'Collections', data: monthly.values, borderColor: '#174ea6',
+                backgroundColor: 'rgba(23,78,166,.10)', fill: true, tension: .35,
+                pointRadius: 4, pointHoverRadius: 6, pointBackgroundColor: '#174ea6'
+            }] },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => money(context.raw) } } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#edf1f6' }, ticks: { callback: value => money(value) } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    const makeDoughnut = (canvasId, dataId) => {
+        const canvas = document.getElementById(canvasId);
+        const data = readData(dataId);
+        if (!canvas || !data.values || !data.values.some(value => Number(value) > 0)) {
+            if (canvas) {
+                const parent = canvas.parentElement;
+                parent.innerHTML = '<div class="h-100 d-flex align-items-center justify-content-center text-muted small">No data available for this chart yet.</div>';
+            }
+            return;
+        }
+        new Chart(canvas, {
+            type: 'doughnut',
+            data: { labels: data.labels, datasets: [{ data: data.values, backgroundColor: palette, borderColor: '#fff', borderWidth: 3, hoverOffset: 5 }] },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '64%', plugins: { legend, tooltip: { callbacks: { label: context => `${context.label}: ${Number(context.raw).toLocaleString('en-KE')}` } } } }
+        });
+    };
+
+    makeDoughnut('financeInvoiceChart', 'finance-invoice-data');
+    makeDoughnut('financeMethodChart', 'finance-method-data');
+    makeDoughnut('financeStatusChart', 'finance-status-data');
+})();
+</script>
+{% endblock %}

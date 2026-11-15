@@ -1,0 +1,419 @@
+{% extends 'base.html' %}
+
+{% block title %}My Academic Progress - Uzima{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1">My Academic Progress</h3>
+        <p class="text-muted mb-0">
+            Review your performance, attendance-related risk indicators and examination readiness.
+        </p>
+    </div>
+
+    <!-- Student summary -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-md-4">
+            <div class="card content-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted">Admission Number</div>
+                    <h5 class="fw-bold mt-2 mb-0">
+                        {{ student.admission_number }}
+                    </h5>
+                    <div class="small text-muted mt-1">
+                        {{ student.user.get_full_name|default:student.user.username }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4">
+            <div class="card content-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted">Active Course Units</div>
+                    <h3 class="fw-bold mt-2 mb-0">
+                        {{ risk_summary.total_units }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4">
+            <div class="card content-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted">Finalized Units</div>
+                    <h3 class="fw-bold mt-2 mb-0">
+                        {{ academic_summary.finalized_unit_count }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Overall performance and risk -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-md-6">
+            <div class="card content-card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="text-muted small">Overall finalized academic performance</div>
+
+                            {% if academic_summary.overall_percentage != None %}
+                                <h2 class="fw-bold text-primary mt-2 mb-1">
+                                    {{ academic_summary.overall_percentage|floatformat:2 }}%
+                                </h2>
+                            {% else %}
+                                <h4 class="fw-bold text-muted mt-2 mb-1">
+                                    Not available
+                                </h4>
+                            {% endif %}
+                        </div>
+
+                        <i class="bi bi-mortarboard fs-2 text-primary"></i>
+                    </div>
+
+                    <p class="small text-muted mb-0">
+                        Calculated from finalized unit results, weighted by unit credit hours.
+                        Provisional units are excluded.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6">
+            <div class="card content-card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="text-muted small">Current unit risk summary</div>
+                            <h2 class="fw-bold mt-2 mb-1">
+                                {{ risk_summary.high|add:risk_summary.medium }}
+                            </h2>
+                            <div class="small text-muted">
+                                Units currently rated medium or high risk
+                            </div>
+                        </div>
+
+                        <i class="bi bi-shield-check fs-2 text-primary"></i>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <span class="badge text-bg-success">
+                            Low: {{ risk_summary.low }}
+                        </span>
+
+                        <span class="badge text-bg-warning">
+                            Medium: {{ risk_summary.medium }}
+                        </span>
+
+                        <span class="badge text-bg-danger">
+                            High: {{ risk_summary.high }}
+                        </span>
+
+                        <span class="badge text-bg-secondary">
+                            Insufficient: {{ risk_summary.insufficient }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Exam readiness overview -->
+    <div class="card content-card mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">
+                <i class="bi bi-bullseye text-primary me-2"></i>
+                Examination Readiness
+            </h5>
+            <p class="small text-muted mb-0">
+                See the examination marks you need in each unit to reach the pass mark.
+            </p>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+
+                {% for prediction in risk_summary.predictions %}
+                    {% with readiness=prediction.exam_readiness %}
+                        <div class="col-12 col-lg-6">
+                            <div class="border rounded p-3 h-100">
+
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                                    <div>
+                                        <strong>
+                                            {{ prediction.unit_enrollment.offering.course_unit.code }}
+                                        </strong>
+                                        <div class="small text-muted">
+                                            {{ prediction.unit_enrollment.offering.course_unit.name }}
+                                        </div>
+                                    </div>
+
+                                    {% if prediction.risk_level == "HIGH" %}
+                                        <span class="badge text-bg-danger">High risk</span>
+                                    {% elif prediction.risk_level == "MEDIUM" %}
+                                        <span class="badge text-bg-warning">Medium risk</span>
+                                    {% elif prediction.risk_level == "LOW" %}
+                                        <span class="badge text-bg-success">Low risk</span>
+                                    {% else %}
+                                        <span class="badge text-bg-secondary">Insufficient data</span>
+                                    {% endif %}
+                                </div>
+
+                                {% if readiness.stage == "PRE_EXAM" %}
+
+                                    <div class="row g-3">
+                                        <div class="col-6">
+                                            <div class="small text-muted">Current CA marks</div>
+                                            <h4 class="fw-bold mb-0">
+                                                {{ readiness.ca_marks|default:"0" }}
+                                                <small class="text-muted fs-6">
+                                                    / {{ readiness.ca_maximum|default:"30" }}
+                                                </small>
+                                            </h4>
+                                        </div>
+
+                                        <div class="col-6">
+                                            <div class="small text-muted">Pass mark</div>
+                                            <h4 class="fw-bold mb-0">
+                                                {{ readiness.pass_mark|default:"40" }}%
+                                            </h4>
+                                        </div>
+
+                                        <div class="col-6">
+                                            <div class="small text-muted">Minimum exam marks to pass</div>
+                                            <h4 class="fw-bold text-primary mb-0">
+                                                {{ readiness.required_exam_marks|default:"—" }}
+                                                <small class="text-muted fs-6">/ 70</small>
+                                            </h4>
+                                            {% if readiness.required_exam_percentage != None %}
+                                                <div class="small text-muted">
+                                                    {{ readiness.required_exam_percentage|floatformat:1 }}% of exam
+                                                </div>
+                                            {% endif %}
+                                        </div>
+
+                                        <div class="col-6">
+                                            <div class="small text-muted">Recommended exam target</div>
+                                            <h4 class="fw-bold text-success mb-0">
+                                                {{ readiness.recommended_exam_marks|default:"—" }}
+                                                <small class="text-muted fs-6">/ 70</small>
+                                            </h4>
+                                            {% if readiness.recommended_exam_percentage != None %}
+                                                <div class="small text-muted">
+                                                    {{ readiness.recommended_exam_percentage|floatformat:1 }}% of exam
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-3">
+                                        {% if readiness.pass_is_achievable %}
+                                            <span class="badge text-bg-success">
+                                                Pass target is achievable
+                                            </span>
+                                        {% else %}
+                                            <span class="badge text-bg-danger">
+                                                Pass target is not achievable with current CA marks
+                                            </span>
+                                        {% endif %}
+                                    </div>
+
+                                {% elif readiness.stage == "FINAL" %}
+                                    <div class="row g-3">
+                                        <div class="col-6">
+                                            <div class="small text-muted">Final marks</div>
+                                            <h3 class="fw-bold mb-0">
+                                                {{ readiness.final_marks|default:"—" }} / 100
+                                            </h3>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="small text-muted">Final result</div>
+                                            {% if readiness.has_passed %}
+                                                <h5 class="fw-bold text-success mb-0">Passed</h5>
+                                            {% else %}
+                                                <h5 class="fw-bold text-danger mb-0">Below pass mark</h5>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <p class="small text-muted mb-0">
+                                        Examination readiness is not yet available.
+                                    </p>
+                                {% endif %}
+
+                            </div>
+                        </div>
+                    {% endwith %}
+                {% empty %}
+                    <div class="col-12">
+                        <p class="text-muted text-center py-3 mb-0">
+                            No active unit predictions are available yet.
+                        </p>
+                    </div>
+                {% endfor %}
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-lg-5">
+            <div class="card content-card h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0">My Risk Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container" style="position: relative; height: 260px;">
+                        <canvas id="studentRiskChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-7">
+            <div class="card content-card h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0">Finalized Unit Performance</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container" style="position: relative; height: 260px;">
+                        <canvas id="studentPerformanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recommendations -->
+    <div class="card content-card mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">
+                <i class="bi bi-lightbulb text-warning me-2"></i>
+                My Academic Recommendations
+            </h5>
+        </div>
+        <div class="card-body">
+            {% for item in recommendations %}
+                <div class="recommendation-item mb-3 pb-3 border-bottom">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <strong>{{ item.prediction.unit_enrollment.offering.course_unit.code }} - {{ item.prediction.unit_enrollment.offering.course_unit.name }}</strong>
+                        <span class="badge text-bg-secondary">{{ item.prediction.risk_level }}</span>
+                    </div>
+                    <p class="mb-1 text-muted small">{{ item.recommendation }}</p>
+                </div>
+            {% empty %}
+                <p class="text-muted text-center mb-0">No active recommendations available.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+
+<!-- Safe JSON Payload Serialization for Chart.js -->
+{{ risk_summary.chart_labels|json_script:"riskLabelsData" }}
+{{ risk_summary.chart_values|json_script:"riskValuesData" }}
+
+{% if academic_summary.finalized_units %}
+    {% comment %} Build lists for finalized units chart data via template loop {% endcomment %}
+    <script id="finalizedUnitsData" type="application/json">
+        [
+            {% for unit in academic_summary.finalized_units %}
+                {
+                    "code": "{{ unit.enrollment.offering.course_unit.code }}",
+                    "marks": {{ unit.marks_earned|default:0 }}
+                }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ]
+    </script>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // 1. Risk Distribution Chart
+        const labelsEl = document.getElementById('riskLabelsData');
+        const valuesEl = document.getElementById('riskValuesData');
+
+        if (labelsEl && valuesEl) {
+            const riskLabels = JSON.parse(labelsEl.textContent);
+            const riskValues = JSON.parse(valuesEl.textContent);
+
+            const riskCtx = document.getElementById('studentRiskChart');
+            if (riskCtx) {
+                new Chart(riskCtx.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: riskLabels,
+                        datasets: [{
+                            data: riskValues,
+                            backgroundColor: [
+                                'rgba(34, 197, 94, 0.7)',
+                                'rgba(234, 179, 8, 0.7)',
+                                'rgba(239, 68, 68, 0.7)',
+                                'rgba(156, 163, 175, 0.7)',
+                                'rgba(209, 213, 219, 0.7)'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                });
+            }
+        }
+
+        // 2. Finalized Unit Performance Chart
+        const finalizedScript = document.getElementById('finalizedUnitsData');
+        if (finalizedScript) {
+            try {
+                const finalizedUnits = JSON.parse(finalizedScript.textContent);
+                const perfLabels = finalizedUnits.map(u => u.code);
+                const perfValues = finalizedUnits.map(u => u.marks);
+
+                const perfCtx = document.getElementById('studentPerformanceChart');
+                if (perfCtx) {
+                    new Chart(perfCtx.getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: perfLabels,
+                            datasets: [{
+                                label: 'Marks Earned',
+                                data: perfValues,
+                                backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                                borderColor: 'rgb(59, 130, 246)',
+                                borderWidth: 1,
+                                borderRadius: 4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    max: 100
+                                }
+                            }
+                        }
+                    });
+                }
+            } catch (e) {
+                console.error("Error parsing finalized units data:", e);
+            }
+        }
+    });
+</script>
+{% endblock %}

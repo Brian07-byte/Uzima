@@ -1,0 +1,91 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} - Uzima{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <div class="mb-4">
+        <a href="{% if teacher %}{% url 'teachers:detail' teacher.pk %}{% else %}{% url 'teachers:list' %}{% endif %}"
+           class="text-decoration-none">
+            <i class="bi bi-arrow-left"></i>
+            {% if teacher %}Back to Teacher Details{% else %}Back to Teachers{% endif %}
+        </a>
+
+        <h3 class="fw-bold mt-3 mb-1">{{ page_title }}</h3>
+
+        <p class="text-muted mb-0">
+            {% if teacher %}
+                Update the teacher's professional information.
+            {% else %}
+                Register a teacher and automatically create their login account.
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+
+            {% if not teacher %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle me-2"></i>
+                The system will automatically generate the employee number,
+                username and temporary password after registration.
+            </div>
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="row g-3">
+
+                    {% for field in form %}
+                    <div class="col-md-6">
+
+                        <label for="{{ field.id_for_label }}"
+                               class="form-label fw-semibold">
+                            {{ field.label }}
+                        </label>
+
+                        {{ field }}
+
+                        {% if field.help_text %}
+                            <div class="form-text">{{ field.help_text }}</div>
+                        {% endif %}
+
+                        {% for error in field.errors %}
+                            <div class="text-danger small mt-1">
+                                {{ error }}
+                            </div>
+                        {% endfor %}
+
+                    </div>
+                    {% endfor %}
+
+                </div>
+
+                <hr class="my-4">
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        {% if teacher %}Update Teacher{% else %}Register Teacher{% endif %}
+                    </button>
+
+                    <a href="{% if teacher %}{% url 'teachers:detail' teacher.pk %}{% else %}{% url 'teachers:list' %}{% endif %}"
+                       class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

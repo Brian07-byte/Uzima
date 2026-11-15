@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Reports Centre | Uzima{% endblock %}
+
+{% block extra_css %}
+<style>
+    .reports-hero{background:linear-gradient(120deg,#123d82,#2164bd);border-radius:1rem;color:#fff;padding:1.5rem 1.7rem}
+    .report-card{height:100%;border:1px solid #e7edf5;border-radius:1rem;transition:.18s ease;background:#fff}
+    .report-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(25,55,95,.09);border-color:#cbdcf4}
+    .report-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:#edf4ff;color:#174ea6;font-size:1.35rem}
+    .report-arrow{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#f3f6fa;color:#526174}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <section class="reports-hero mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="small text-white-50 fw-semibold text-uppercase mb-2">UZIMA • REPORTING & ANALYTICS</div>
+                <h2 class="fw-bold mb-1">Reports Centre</h2>
+                <p class="mb-0 text-white-50">Reliable reports generated directly from your authorised Uzima records.</p>
+            </div>
+            <div class="text-md-end">
+                <div class="small text-white-50">Generated on</div>
+                <div class="fw-semibold">{{ generated_at|date:"d M Y, H:i" }}</div>
+            </div>
+        </div>
+    </section>
+
+    <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold mb-1">Available reports</h5>
+            <p class="text-muted small mb-0">Select a report to filter, analyse, print or export its records.</p>
+        </div>
+        <span class="badge text-bg-light border">{{ categories|length }} report categories available</span>
+    </div>
+
+    <div class="row g-3">
+        {% for key, category in categories %}
+        <div class="col-12 col-md-6 col-xl-4">
+            <a href="{% url 'reports:detail' key %}" class="text-decoration-none text-reset">
+                <article class="report-card p-3 p-lg-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="report-icon"><i class="bi {{ category.icon }}"></i></div>
+                        <span class="report-arrow"><i class="bi bi-arrow-up-right"></i></span>
+                    </div>
+                    <h5 class="fw-bold mb-2">{{ category.title }}</h5>
+                    <p class="text-muted small mb-3">{{ category.description }}</p>
+                    <span class="small fw-semibold text-primary">Open report <i class="bi bi-arrow-right ms-1"></i></span>
+                </article>
+            </a>
+        </div>
+        {% empty %}
+        <div class="col-12"><div class="alert alert-warning">No report categories are available for this account.</div></div>
+        {% endfor %}
+    </div>
+
+    <div class="card border-0 shadow-sm mt-4">
+        <div class="card-body d-flex gap-3 align-items-start">
+            <div class="report-icon flex-shrink-0"><i class="bi bi-shield-check"></i></div>
+            <div>
+                <h6 class="fw-bold mb-1">Data integrity and access control</h6>
+                <p class="text-muted small mb-0">Reports are read-only. They use existing student, attendance, academic, finance, staff and risk records. Your account permissions determine which records appear. Exported reports should be handled as confidential institutional information.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

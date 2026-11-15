@@ -1,0 +1,181 @@
+
+:root {
+    --primary-color: #0d6efd;
+    --page-background: #f5f7fb;
+    --border-color: #e8edf3;
+    --text-color: #263238;
+}
+
+body {
+    background: var(--page-background);
+    color: var(--text-color);
+    font-family: Arial, Helvetica, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.main-content {
+    flex: 1;
+}
+
+.navbar {
+    min-height: 58px;
+}
+
+.dashboard-card {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 20px;
+    height: 100%;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.dashboard-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.06);
+}
+
+.dashboard-card h6 {
+    font-weight: 700;
+    margin-bottom: 9px;
+}
+
+.dashboard-card p {
+    font-size: 0.9rem;
+    color: #6c757d;
+    margin-bottom: 12px;
+}
+
+.dashboard-icon {
+    font-size: 25px;
+    margin-bottom: 12px;
+}
+
+.login-wrapper {
+    min-height: 70vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 35px 15px;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    padding: 30px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.05);
+}
+
+.form-control {
+    min-height: 42px;
+}
+
+.footer {
+    background: #ffffff;
+}
+
+@media (max-width: 576px) {
+    .login-card {
+        padding: 22px;
+    }
+}
+
+
+
+/* =====================================================
+   SCHOOL MANAGEMENT
+===================================================== */
+
+.school-status-card {
+    background: #ffffff;
+    border: 1px solid #e8edf3;
+    border-radius: 10px;
+    padding: 20px;
+    height: 100%;
+}
+
+.school-status-icon {
+    font-size: 28px;
+}
+
+.school-count-card {
+    background: #ffffff;
+    border: 1px solid #e8edf3;
+    border-radius: 9px;
+    padding: 15px;
+    height: 100%;
+}
+
+.school-count-card small {
+    display: block;
+    color: #6c757d;
+    font-size: 0.82rem;
+}
+
+.school-count-card h3 {
+    font-size: 1.7rem;
+    font-weight: 700;
+    margin: 8px 0 0;
+}
+
+.school-module-card {
+    background: #ffffff;
+    border: 1px solid #e8edf3;
+    border-radius: 10px;
+    padding: 20px;
+    height: 100%;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.school-module-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.06);
+}
+
+.school-module-card h6 {
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.school-module-card p {
+    color: #6c757d;
+    font-size: 0.88rem;
+    min-height: 42px;
+}
+
+.school-module-icon {
+    font-size: 27px;
+    margin-bottom: 12px;
+}
+
+.delete-warning-icon {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #fff0f0;
+    color: #dc3545;
+    font-size: 25px;
+    font-weight: 700;
+}
+
+.school-module-card .btn {
+    margin-top: 5px;
+}
+
+@media (max-width: 576px) {
+    .school-module-card {
+        padding: 16px;
+    }
+
+    .school-count-card {
+        padding: 12px;
+    }
+}

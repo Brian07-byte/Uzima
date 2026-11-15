@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}Submit Assessment | Uzima SMS{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid px-0">
+
+    <div class="mb-4">
+
+        <a href="{% url 'academics:student_unit_assessments' enrollment.pk %}"
+           class="small text-decoration-none text-muted">
+            &larr; Back to My Assessments
+        </a>
+
+        <div class="mt-3">
+            <h4 class="fw-bold mb-1">
+                {{ assessment.get_assessment_type_display }}
+            </h4>
+
+            <p class="text-muted mb-0">
+                {{ enrollment.offering.course_unit.name }}
+                · {{ enrollment.offering.course.name }}
+            </p>
+        </div>
+
+    </div>
+
+    <div class="row g-3">
+
+        <div class="col-lg-8">
+
+            <div class="card content-card">
+
+                <div class="card-body">
+
+                    <h5 class="fw-bold mb-3">
+                        Your Submission
+                    </h5>
+
+                    {% if assessment.instructions %}
+                        <div class="alert alert-light border">
+                            <div class="fw-semibold mb-1">
+                                Instructions
+                            </div>
+                            {{ assessment.instructions|linebreaks }}
+                        </div>
+                    {% endif %}
+
+                    <div class="row g-3 mb-4">
+
+                        <div class="col-6">
+                            <div class="border rounded p-3">
+                                <div class="small text-muted">
+                                    Maximum Marks
+                                </div>
+                                <div class="fs-5 fw-bold">
+                                    {{ assessment.max_marks }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-6">
+                            <div class="border rounded p-3">
+                                <div class="small text-muted">
+                                    Deadline
+                                </div>
+                                <div class="fw-semibold">
+                                    {% if assessment.due_date %}
+                                        {{ assessment.due_date|date:"d M Y, H:i" }}
+                                    {% else %}
+                                        No deadline
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    {% if submission and submission.marked_at %}
+
+                        <div class="alert alert-warning">
+                            This assessment has already been marked.
+                            You cannot change your submission.
+                        </div>
+
+                    {% else %}
+
+                        <form method="post"
+                              enctype="multipart/form-data">
+
+                            {% csrf_token %}
+
+                            {% if form.non_field_errors %}
+                                <div class="alert alert-danger">
+                                    {{ form.non_field_errors }}
+                                </div>
+                            {% endif %}
+
+                            <div class="mb-3">
+
+                                <label for="{{ form.answer_text.id_for_label }}"
+                                       class="form-label">
+                                    Written Answer
+                                </label>
+
+                                {{ form.answer_text }}
+
+                                {% for error in form.answer_text.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ error }}
+                                    </div>
+                                {% endfor %}
+
+                            </div>
+
+                            <div class="mb-4">
+
+                                <label for="{{ form.attachment.id_for_label }}"
+                                       class="form-label">
+                                    Attach File
+                                </label>
+
+                                {{ form.attachment }}
+
+                                <div class="form-text">
+                                    You may attach your assignment document
+                                    if required.
+                                </div>
+
+                                {% for error in form.attachment.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ error }}
+                                    </div>
+                                {% endfor %}
+
+                                {% if submission and submission.attachment %}
+                                    <div class="small mt-2">
+                                        Current attachment:
+                                        <a href="{{ submission.attachment.url }}"
+                                           target="_blank">
+                                            View uploaded file
+                                        </a>
+                                    </div>
+                                {% endif %}
+
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2">
+
+                                <button type="submit"
+                                        class="btn btn-primary">
+                                    {% if submission and submission.submitted_at %}
+                                        Update Submission
+                                    {% else %}
+                                        Submit Assessment
+                                    {% endif %}
+                                </button>
+
+                                <a href="{% url 'academics:student_unit_assessments' enrollment.pk %}"
+                                   class="btn btn-outline-secondary">
+                                    Cancel
+                                </a>
+
+                            </div>
+
+                        </form>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-4">
+
+            <div class="card content-card">
+
+                <div class="card-body">
+
+                    <h6 class="fw-bold mb-3">
+                        Submission Information
+                    </h6>
+
+                    {% if submission and submission.submitted_at %}
+
+                        <div class="mb-3">
+                            <div class="small text-muted">
+                                Submission Status
+                            </div>
+                            <span class="badge bg-success-subtle text-success">
+                                Submitted
+                            </span>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="small text-muted">
+                                Submitted On
+                            </div>
+                            <div class="fw-semibold">
+                                {{ submission.submitted_at|date:"d M Y, H:i" }}
+                            </div>
+                        </div>
+
+                    {% else %}
+
+                        <div class="mb-3">
+                            <div class="small text-muted">
+                                Submission Status
+                            </div>
+                            <span class="badge bg-warning-subtle text-warning-emphasis">
+                                Not Submitted
+                            </span>
+                        </div>
+
+                    {% endif %}
+
+                    {% if submission and submission.marked_at %}
+
+                        <hr>
+
+                        <div class="mb-2">
+                            <div class="small text-muted">
+                                Marks Awarded
+                            </div>
+
+                            <div class="fs-4 fw-bold">
+                                {{ submission.marks }}
+                                / {{ assessment.max_marks }}
+                            </div>
+                        </div>
+
+                        {% if submission.feedback %}
+                            <div class="mt-3">
+                                <div class="small text-muted">
+                                    Teacher Feedback
+                                </div>
+                                <p class="mb-0">
+                                    {{ submission.feedback }}
+                                </p>
+                            </div>
+                        {% endif %}
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

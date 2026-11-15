@@ -1,0 +1,1645 @@
+
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard | Uzima{% endblock %}
+
+{% block extra_css %}
+<style>
+    .student-dashboard {
+        --sd-ink: #172b4d;
+        --sd-muted: #718096;
+        --sd-line: #e8edf4;
+        --sd-primary: #315fbd;
+        --sd-surface: #ffffff;
+        color: var(--sd-ink);
+    }
+
+    .student-dashboard .dashboard-heading {
+        color: var(--sd-ink);
+        letter-spacing: -.035em;
+        font-weight: 750;
+    }
+
+    .student-dashboard .eyebrow {
+        color: var(--sd-muted);
+        font-size: .72rem;
+        font-weight: 750;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+    }
+
+    .student-dashboard .dashboard-card,
+    .student-dashboard .risk-panel {
+        height: 100%;
+        background: var(--sd-surface);
+        border: 1px solid var(--sd-line);
+        border-radius: 1rem;
+        box-shadow: 0 5px 20px rgba(23,43,77,.035);
+        overflow: hidden;
+    }
+
+    .student-dashboard .dashboard-card-header,
+    .student-dashboard .risk-panel-header {
+        padding: 1rem 1.15rem;
+        border-bottom: 1px solid var(--sd-line);
+    }
+
+    .student-dashboard .card-heading {
+        color: var(--sd-ink);
+        font-size: .94rem;
+        font-weight: 750;
+        margin-bottom: .25rem;
+    }
+
+    .student-dashboard .card-description {
+        color: var(--sd-muted);
+        font-size: .75rem;
+        margin-bottom: 0;
+        line-height: 1.5;
+    }
+
+    .student-dashboard .metric-card {
+        padding: 1.15rem;
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .student-dashboard .metric-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 25px rgba(23,43,77,.07);
+    }
+
+    .student-dashboard .metric-label {
+        color: var(--sd-muted);
+        font-size: .76rem;
+        font-weight: 650;
+    }
+
+    .student-dashboard .metric-value {
+        color: var(--sd-ink);
+        font-size: clamp(1.45rem,2vw,1.85rem);
+        font-weight: 800;
+        letter-spacing: -.045em;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    .student-dashboard .metric-icon,
+    .student-dashboard .quick-link-icon {
+        display: grid;
+        place-items: center;
+        width: 43px;
+        height: 43px;
+        flex-shrink: 0;
+        border-radius: .85rem;
+        background: #edf3ff;
+        color: #315fbd;
+        font-size: 1.15rem;
+    }
+
+    .student-dashboard .metric-icon.success {
+        background: #eaf8f1;
+        color: #168653;
+    }
+
+    .student-dashboard .metric-icon.purple {
+        background: #f1edff;
+        color: #7952b3;
+    }
+
+    .student-dashboard .metric-icon.warning {
+        background: #fff5e5;
+        color: #b7791f;
+    }
+
+    .student-dashboard .metric-note {
+        color: var(--sd-muted);
+        font-size: .74rem;
+        line-height: 1.5;
+    }
+
+    .student-dashboard .chart-wrap {
+        height: 245px;
+        width: 100%;
+        position: relative;
+    }
+
+    .student-dashboard .chart-empty {
+        min-height: 245px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        text-align: center;
+        color: var(--sd-muted);
+        font-size: .82rem;
+        padding: 1.5rem;
+    }
+
+    .student-dashboard .chart-empty i {
+        font-size: 1.8rem;
+        margin-bottom: .6rem;
+        color: #a7b4c5;
+    }
+
+    .student-dashboard .table {
+        margin-bottom: 0;
+    }
+
+    .student-dashboard .table thead th {
+        background: #f8fafc;
+        color: #78869a;
+        font-size: .67rem;
+        font-weight: 750;
+        letter-spacing: .055em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        padding: .9rem .85rem;
+        border-bottom: 1px solid var(--sd-line);
+    }
+
+    .student-dashboard .table tbody td {
+        color: #40516a;
+        font-size: .81rem;
+        padding: .95rem .85rem;
+        vertical-align: middle;
+    }
+
+    .student-dashboard .table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .student-dashboard .unit-name,
+    .student-dashboard .result-name {
+        color: var(--sd-ink);
+        font-weight: 700;
+    }
+
+    .student-dashboard .unit-code,
+    .student-dashboard .result-meta {
+        color: var(--sd-muted);
+        font-size: .73rem;
+    }
+
+    .student-dashboard .quick-link {
+        display: flex;
+        align-items: center;
+        gap: .85rem;
+        height: 100%;
+        padding: 1rem;
+        background: #fff;
+        border: 1px solid var(--sd-line);
+        border-radius: .9rem;
+        color: inherit;
+        text-decoration: none;
+        transition: all .2s ease;
+    }
+
+    .student-dashboard .quick-link:hover {
+        background: #f8fbff;
+        border-color: #b9d0f5;
+        transform: translateY(-2px);
+    }
+
+    .student-dashboard .quick-link-icon {
+        border-radius: .8rem;
+    }
+
+    .student-dashboard .quick-link-title {
+        color: var(--sd-ink);
+        font-size: .83rem;
+        font-weight: 750;
+        margin-bottom: .2rem;
+    }
+
+    .student-dashboard .quick-link-description {
+        color: var(--sd-muted);
+        font-size: .73rem;
+        margin-bottom: 0;
+    }
+
+    .student-dashboard .result-item {
+        padding: 1rem 1.15rem;
+        border-bottom: 1px solid var(--sd-line);
+    }
+
+    .student-dashboard .result-item:last-child {
+        border-bottom: 0;
+    }
+
+    .student-dashboard .result-score {
+        color: var(--sd-ink);
+        font-size: 1rem;
+        font-weight: 800;
+    }
+
+    .student-dashboard .progress {
+        height: 6px;
+        background: #edf1f6;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .student-dashboard .progress-bar {
+        width: 0;
+        border-radius: 20px;
+        transition: width .5s ease;
+    }
+
+    .student-dashboard .empty-state {
+        padding: 2rem 1rem;
+        text-align: center;
+        color: var(--sd-muted);
+        font-size: .82rem;
+    }
+
+    .student-dashboard .empty-state i {
+        display: block;
+        font-size: 1.8rem;
+        margin-bottom: .6rem;
+        color: #a7b4c5;
+    }
+
+    .student-dashboard .period-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: .5rem .85rem;
+        background: #f8fafc;
+        color: #526176;
+        border: 1px solid var(--sd-line);
+        border-radius: 50rem;
+        font-size: .75rem;
+        font-weight: 650;
+    }
+
+    /* Rotating academic guidance panel */
+
+    .student-dashboard .risk-panel {
+        height: auto;
+    }
+
+    .student-dashboard .risk-panel-header {
+        background: #fbfcfe;
+    }
+
+    .student-dashboard .risk-advertisement {
+        position: relative;
+        padding: 1.25rem;
+        background:
+            radial-gradient(circle at 90% 5%, rgba(49,95,189,.09), transparent 30%),
+            linear-gradient(135deg,#fff 0%,#f8fbff 100%);
+    }
+
+    .student-dashboard .risk-slide {
+        display: none;
+        animation: riskSlideIn .45s ease;
+    }
+
+    .student-dashboard .risk-slide.active {
+        display: block;
+    }
+
+    @keyframes riskSlideIn {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .student-dashboard .risk-slide-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.1rem;
+    }
+
+    .student-dashboard .risk-slide-kicker {
+        color: var(--sd-muted);
+        font-size: .68rem;
+        font-weight: 800;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+    }
+
+    .student-dashboard .risk-slide-title {
+        color: var(--sd-ink);
+        font-size: clamp(1.1rem,2vw,1.5rem);
+        font-weight: 800;
+        letter-spacing: -.035em;
+        margin: .3rem 0 .2rem;
+    }
+
+    .student-dashboard .risk-slide-subtitle {
+        color: var(--sd-muted);
+        font-size: .78rem;
+    }
+
+    .student-dashboard .risk-level {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+        border-radius: 50rem;
+        padding: .45rem .8rem;
+        font-size: .72rem;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .student-dashboard .risk-high {
+        color: #a52b35;
+        background: #fff0f0;
+    }
+
+    .student-dashboard .risk-medium {
+        color: #98600c;
+        background: #fff6e6;
+    }
+
+    .student-dashboard .risk-low {
+        color: #147447;
+        background: #eaf8f1;
+    }
+
+    .student-dashboard .risk-insufficient {
+        color: #596579;
+        background: #eef1f5;
+    }
+
+    .student-dashboard .risk-readiness-grid {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        gap: .65rem;
+        margin-bottom: 1rem;
+    }
+
+    .student-dashboard .readiness-box {
+        min-width: 0;
+        padding: .9rem;
+        border: 1px solid var(--sd-line);
+        border-radius: .8rem;
+        background: rgba(255,255,255,.88);
+    }
+
+    .student-dashboard .readiness-label {
+        color: var(--sd-muted);
+        font-size: .68rem;
+        font-weight: 650;
+        margin-bottom: .35rem;
+    }
+
+    .student-dashboard .readiness-value {
+        color: var(--sd-ink);
+        font-size: 1.12rem;
+        font-weight: 800;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+
+    .student-dashboard .risk-guidance {
+        display: grid;
+        grid-template-columns: minmax(0,1.15fr) minmax(0,1fr);
+        gap: .8rem;
+    }
+
+    .student-dashboard .risk-guidance-card {
+        height: 100%;
+        padding: .95rem 1rem;
+        background: #fff;
+        border: 1px solid var(--sd-line);
+        border-radius: .8rem;
+    }
+
+    .student-dashboard .risk-guidance-title {
+        color: var(--sd-ink);
+        font-size: .76rem;
+        font-weight: 800;
+        margin-bottom: .5rem;
+    }
+
+    .student-dashboard .risk-guidance-text {
+        color: #526176;
+        font-size: .78rem;
+        line-height: 1.6;
+        margin: 0;
+    }
+
+    .student-dashboard .advice-list {
+        padding-left: 1.1rem;
+        margin-bottom: 0;
+    }
+
+    .student-dashboard .advice-list li {
+        color: #526176;
+        font-size: .76rem;
+        line-height: 1.5;
+        margin-bottom: .3rem;
+    }
+
+    .student-dashboard .advice-list li:last-child {
+        margin-bottom: 0;
+    }
+
+    .student-dashboard .risk-slide-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: .8rem;
+        flex-wrap: wrap;
+        margin-top: 1rem;
+    }
+
+    .student-dashboard .risk-disclaimer {
+        color: var(--sd-muted);
+        font-size: .68rem;
+        line-height: 1.5;
+    }
+
+    .student-dashboard .risk-controls {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+    }
+
+    .student-dashboard .risk-control-button {
+        display: inline-grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border: 1px solid var(--sd-line);
+        border-radius: 50%;
+        background: #fff;
+        color: var(--sd-ink);
+        cursor: pointer;
+    }
+
+    .student-dashboard .risk-control-button:hover {
+        background: #edf3ff;
+        border-color: #b9d0f5;
+    }
+
+    .student-dashboard .risk-dots {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .4rem;
+        padding: .8rem 0 0;
+    }
+
+    .student-dashboard .risk-dot {
+        width: 7px;
+        height: 7px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: #cbd5e1;
+        cursor: pointer;
+        transition: all .2s ease;
+    }
+
+    .student-dashboard .risk-dot.active {
+        width: 22px;
+        border-radius: 20px;
+        background: var(--sd-primary);
+    }
+
+    .student-dashboard .risk-refresh-status {
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        color: var(--sd-muted);
+        font-size: .68rem;
+    }
+
+    .student-dashboard .risk-empty {
+        padding: 2rem 1rem;
+        text-align: center;
+        color: var(--sd-muted);
+    }
+
+    .student-dashboard .risk-empty i {
+        display: block;
+        font-size: 2rem;
+        margin-bottom: .65rem;
+        color: #a7b4c5;
+    }
+
+    @media (max-width: 767.98px) {
+        .student-dashboard .risk-readiness-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+
+        .student-dashboard .risk-guidance {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .student-dashboard .metric-card {
+            padding: .95rem;
+        }
+
+        .student-dashboard .metric-icon,
+        .student-dashboard .quick-link-icon {
+            width: 36px;
+            height: 36px;
+            font-size: 1rem;
+        }
+
+        .student-dashboard .chart-wrap {
+            height: 220px;
+        }
+
+        .student-dashboard .dashboard-heading {
+            font-size: 1.5rem;
+        }
+
+        .student-dashboard .risk-advertisement {
+            padding: .9rem;
+        }
+
+        .student-dashboard .readiness-box {
+            padding: .75rem;
+        }
+
+        .student-dashboard .readiness-value {
+            font-size: 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+<div class="container-fluid px-0 student-dashboard">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <div class="eyebrow mb-2">Personal learning overview</div>
+            <h2 class="dashboard-heading mb-1">Student dashboard</h2>
+
+            <p class="text-muted small mb-0">
+                Welcome, {{ user.get_full_name|default:user.username }}.
+                Track your learning, attendance and fee account.
+            </p>
+
+            {% if active_course_enrollment %}
+                <div class="small text-primary fw-semibold mt-2">
+                    {{ active_course_enrollment.course.name }}
+                    <span class="text-muted mx-1">·</span>
+                    Study Year {{ active_course_enrollment.study_year }}
+                    <span class="text-muted mx-1">·</span>
+                    {{ active_course_enrollment.academic_year.name }}
+                </div>
+            {% endif %}
+        </div>
+
+        <span class="period-badge">
+            <i class="bi bi-calendar3 me-2"></i>
+            {% now "j M Y" %}
+        </span>
+    </div>
+
+
+    {% if student %}
+
+        <!-- KPI cards -->
+        <div class="row g-3 mb-4">
+
+            <div class="col-6 col-xl-3">
+                <div class="dashboard-card metric-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="metric-label">Registered units</span>
+                        <span class="metric-icon"><i class="bi bi-journals"></i></span>
+                    </div>
+                    <div class="metric-value">{{ total_enrolled_units|default:0 }}</div>
+                    <div class="metric-note mt-2">Active course unit enrolments</div>
+                </div>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <div class="dashboard-card metric-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="metric-label">Attendance rate</span>
+                        <span class="metric-icon success"><i class="bi bi-calendar-check"></i></span>
+                    </div>
+                    <div class="metric-value">
+                        {{ attendance_rate|default_if_none:"—" }}{% if attendance_rate != None %}%{% endif %}
+                    </div>
+                    <div class="metric-note mt-2">Present and late / eligible records</div>
+                </div>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <div class="dashboard-card metric-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="metric-label">Final unit average</span>
+                        <span class="metric-icon purple"><i class="bi bi-mortarboard"></i></span>
+                    </div>
+                    <div class="metric-value">
+                        {{ final_average|default_if_none:"—" }}{% if final_average != None %}%{% endif %}
+                    </div>
+                    <div class="metric-note mt-2">Finalized unit results only</div>
+                </div>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <div class="dashboard-card metric-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="metric-label">Account balance</span>
+                        <span class="metric-icon warning"><i class="bi bi-wallet2"></i></span>
+                    </div>
+                    <div class="metric-value fs-4">
+                        KES {{ overall_balance|floatformat:2 }}
+                    </div>
+                    <div class="metric-note mt-2">
+                        {% if overall_balance > 0 %}
+                            Outstanding amount
+                        {% elif overall_balance < 0 %}
+                            Credit on your account
+                        {% else %}
+                            Account settled
+                        {% endif %}
+                    </div>
+                    <div class="metric-note mt-1">
+                        Issued invoice balance: KES {{ invoice_balance|floatformat:2 }}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- Rotating academic risk advertisement -->
+        <section
+            class="risk-panel mb-4"
+            id="studentRiskPanel"
+            data-risk-signature="{{ risk_signature|default:'' }}"
+            aria-label="Academic risk and examination guidance">
+
+            <div class="risk-panel-header">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <div>
+                        <div class="card-heading mb-1">
+                            <i class="bi bi-shield-check text-primary me-2"></i>
+                            Your academic progress and exam readiness
+                        </div>
+                        <p class="card-description">
+                            Personal guidance based on your recorded attendance and assessment performance.
+                        </p>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="risk-refresh-status" id="riskRefreshStatus">
+                            <i class="bi bi-arrow-repeat"></i>
+                            Live updates enabled
+                        </span>
+
+                        <a
+                            href="{% url 'risk_predictions:student_dashboard' %}"
+                            class="btn btn-sm btn-outline-primary">
+                            Full academic analysis
+                            <i class="bi bi-arrow-up-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="risk-advertisement" id="riskAdvertisement">
+
+                {% for item in student_risk_predictions %}
+                    <article
+                        class="risk-slide{% if forloop.first %} active{% endif %}"
+                        data-risk-slide="{{ forloop.counter0 }}"
+                        aria-hidden="{% if forloop.first %}false{% else %}true{% endif %}">
+
+                        <div class="risk-slide-top">
+                            <div>
+                                <div class="risk-slide-kicker">
+                                    Your unit performance · {{ forloop.counter }} of {{ student_risk_predictions|length }}
+                                </div>
+
+                                <h3 class="risk-slide-title">
+                                    {{ item.enrollment.offering.course_unit.name }}
+                                </h3>
+
+                                <div class="risk-slide-subtitle">
+                                    {{ item.enrollment.offering.course_unit.code }}
+                                    <span class="mx-1">·</span>
+                                    {{ item.enrollment.offering.course.name }}
+                                    <span class="mx-1">·</span>
+                                    {{ item.enrollment.offering.academic_year.name }}
+                                </div>
+                            </div>
+
+                            {% if item.prediction.risk_level == "HIGH" %}
+                                <span class="risk-level risk-high">
+                                    <i class="bi bi-exclamation-triangle-fill"></i>
+                                    High risk
+                                </span>
+                            {% elif item.prediction.risk_level == "MEDIUM" %}
+                                <span class="risk-level risk-medium">
+                                    <i class="bi bi-exclamation-circle-fill"></i>
+                                    Moderate risk
+                                </span>
+                            {% elif item.prediction.risk_level == "LOW" %}
+                                <span class="risk-level risk-low">
+                                    <i class="bi bi-check-circle-fill"></i>
+                                    Low risk
+                                </span>
+                            {% else %}
+                                <span class="risk-level risk-insufficient">
+                                    <i class="bi bi-info-circle-fill"></i>
+                                    Insufficient data
+                                </span>
+                            {% endif %}
+                        </div>
+
+
+                        {% if item.has_readiness %}
+                            {% if item.readiness.stage == "FINAL" %}
+
+                                <div class="risk-readiness-grid">
+                                    <div class="readiness-box">
+                                        <div class="readiness-label">Final marks</div>
+                                        <div class="readiness-value">
+                                            {{ item.readiness.final_marks|default_if_none:"—" }} / 100
+                                        </div>
+                                    </div>
+
+                                    <div class="readiness-box">
+                                        <div class="readiness-label">Pass requirement</div>
+                                        <div class="readiness-value">40 / 100</div>
+                                    </div>
+
+                                    <div class="readiness-box">
+                                        <div class="readiness-label">Final status</div>
+                                        {% if item.readiness.has_passed %}
+                                            <div class="readiness-value text-success">Passed</div>
+                                        {% else %}
+                                            <div class="readiness-value text-danger">Not passed</div>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="readiness-box">
+                                        <div class="readiness-label">Result stage</div>
+                                        <div class="readiness-value fs-6">Final result</div>
+                                    </div>
+                                </div>
+
+                                {% if item.readiness.has_passed %}
+                                    <div class="alert alert-success py-2 px-3 small mb-3">
+                                        <i class="bi bi-check-circle-fill me-2"></i>
+                                        You have achieved the pass mark for this unit.
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-danger py-2 px-3 small mb-3">
+                                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                                        Your final result is below the required pass mark. Contact your lecturer or academic office for guidance.
+                                    </div>
+                                {% endif %}
+
+                            {% else %}
+
+                                <div class="risk-readiness-grid">
+                                    <div class="readiness-box">
+                                        <div class="readiness-label">CA marks recorded</div>
+                                        <div class="readiness-value">
+                                            {{ item.readiness.ca_marks|default_if_none:"—" }}
+                                            / {{ item.readiness.ca_maximum|default:30 }}
+                                        </div>
+                                    </div>
+
+                                    <div class="readiness-box">
+                                        <div class="readiness-label">Minimum exam mark to pass</div>
+                                        <div class="readiness-value">
+                                            {% if item.readiness.required_exam_marks != None %}
+                                                {{ item.readiness.required_exam_marks }}
+                                                / {{ item.readiness.exam_maximum|default:70 }}
+                                            {% else %}
+                                                —
+                                            {% endif %}
+                                        </div>
+                                    </div>
+
+                                    <div class="readiness-box">
+                                        <div class="readiness-label">Recommended exam target</div>
+                                        <div class="readiness-value text-primary">
+                                            {% if item.readiness.recommended_exam_marks != None %}
+                                                {{ item.readiness.recommended_exam_marks }}
+                                                / {{ item.readiness.exam_maximum|default:70 }}
+                                            {% else %}
+                                                —
+                                            {% endif %}
+                                        </div>
+                                    </div>
+
+                                    <div class="readiness-box">
+                                        <div class="readiness-label">Pass mark</div>
+                                        <div class="readiness-value">
+                                            {{ item.readiness.pass_mark|default:40 }}%
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {% if item.readiness.pass_is_achievable %}
+                                    <div class="alert alert-success py-2 px-3 small mb-3">
+                                        <i class="bi bi-check-circle-fill me-2"></i>
+                                        Reaching the pass mark is mathematically achievable using the remaining examination marks.
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-danger py-2 px-3 small mb-3">
+                                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                                        Based on the currently recorded CA marks, the pass mark may not be achievable through the examination alone. Speak to your lecturer to confirm your records and available options.
+                                    </div>
+                                {% endif %}
+
+                                {% if item.readiness.calculation_is_provisional %}
+                                    <div class="small text-muted mb-3">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        This calculation is provisional and may change when outstanding assessments are marked.
+                                    </div>
+                                {% endif %}
+
+                            {% endif %}
+                        {% else %}
+                            <div class="alert alert-secondary py-2 px-3 small mb-3">
+                                <i class="bi bi-hourglass-split me-2"></i>
+                                Exam-readiness information is not available for this unit yet.
+                            </div>
+                        {% endif %}
+
+
+                        <div class="risk-guidance">
+
+                            <div class="risk-guidance-card">
+                                <div class="risk-guidance-title">
+                                    <i class="bi bi-lightbulb text-warning me-1"></i>
+                                    Your recommended action
+                                </div>
+
+                                <p class="risk-guidance-text">
+                                    {{ item.recommendation|default:"Continue attending lessons and complete all published assessments. Check your unit records regularly." }}
+                                </p>
+                            </div>
+
+                            <div class="risk-guidance-card">
+                                <div class="risk-guidance-title">
+                                    <i class="bi bi-activity text-primary me-1"></i>
+                                    What is affecting your progress?
+                                </div>
+
+                                {% if item.factors %}
+                                    <ul class="advice-list">
+                                        {% for factor in item.factors %}
+                                            <li>{{ factor }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <p class="risk-guidance-text">
+                                        No specific contributing factors have been identified from the available records.
+                                    </p>
+                                {% endif %}
+                            </div>
+
+                        </div>
+
+
+                        <div class="risk-slide-footer">
+                            <div class="risk-disclaimer">
+                                Guidance is based on currently available records. It is not a guaranteed examination outcome or verified failure probability.
+                            </div>
+
+                            <a
+                                href="{% url 'students:unit_detail' item.enrollment.pk %}"
+                                class="btn btn-sm btn-light border">
+                                Open unit
+                                <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+
+                    </article>
+                {% empty %}
+                    <div class="risk-empty">
+                        <i class="bi bi-graph-up"></i>
+                        <div class="fw-semibold mb-1">No academic predictions available yet</div>
+                        <div class="small">
+                            Your unit predictions and recommendations will appear when your active unit records are available.
+                        </div>
+                    </div>
+                {% endfor %}
+
+                {% if student_risk_predictions %}
+                    <div class="risk-dots" id="riskSlideDots" aria-label="Choose academic unit"></div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <span class="risk-disclaimer" id="riskSlideCounter">
+                            1 of {{ student_risk_predictions|length }} units
+                        </span>
+
+                        <div class="risk-controls">
+                            <button
+                                type="button"
+                                class="risk-control-button"
+                                id="riskPrevious"
+                                aria-label="Previous unit">
+                                <i class="bi bi-chevron-left"></i>
+                            </button>
+
+                            <button
+                                type="button"
+                                class="risk-control-button"
+                                id="riskNext"
+                                aria-label="Next unit">
+                                <i class="bi bi-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                {% endif %}
+
+            </div>
+
+            <div class="px-3 py-2 bg-light border-top">
+                <div class="risk-disclaimer">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Risk levels are academic guidance indicators. They are not guaranteed outcomes or verified failure probabilities. Continue attending lessons, completing assessments and consulting your lecturers.
+                </div>
+            </div>
+        </section>
+
+
+        <!-- Analytics -->
+        <div class="row g-3 mb-4">
+
+            <div class="col-12 col-xl-4">
+                <div class="dashboard-card">
+                    <div class="dashboard-card-header">
+                        <div class="card-heading">Attendance breakdown</div>
+                        <p class="card-description">
+                            Completed lessons. Excused records are excluded from the rate.
+                        </p>
+                    </div>
+                    <div class="p-3">
+                        <div class="chart-wrap" id="studentAttendanceWrap">
+                            <canvas id="studentAttendance"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-5">
+                <div class="dashboard-card">
+                    <div class="dashboard-card-header">
+                        <div class="card-heading">Final results by course unit</div>
+                        <p class="card-description">
+                            Only units with all five assessment components marked.
+                        </p>
+                    </div>
+                    <div class="p-3">
+                        <div class="chart-wrap" id="studentPerformanceWrap">
+                            <canvas id="studentPerformance"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-3">
+                <div class="dashboard-card">
+                    <div class="dashboard-card-header">
+                        <div class="card-heading">Academic risk</div>
+                        <p class="card-description">
+                            Latest available prediction for each active unit enrolment.
+                        </p>
+                    </div>
+                    <div class="p-3">
+                        <div class="chart-wrap" id="studentRiskWrap">
+                            <canvas id="studentRisk"></canvas>
+                        </div>
+                        <div class="small text-muted text-center mt-2">
+                            {{ risk.total|default:0 }} unit predictions available
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- Units and results -->
+        <div class="row g-3 mb-4">
+
+            <div class="col-12 col-xl-7">
+                <div class="dashboard-card">
+                    <div class="dashboard-card-header">
+                        <div class="card-heading">My course units</div>
+                        <p class="card-description">Your currently active unit enrolments.</p>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th class="ps-3">Unit</th>
+                                    <th>Course / period</th>
+                                    <th>Teacher</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for enrollment in student_units %}
+                                    <tr>
+                                        <td class="ps-3">
+                                            <div class="unit-name">
+                                                {{ enrollment.offering.course_unit.name }}
+                                            </div>
+                                            <div class="unit-code">
+                                                {{ enrollment.offering.course_unit.code }}
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            <div class="fw-semibold">
+                                                {{ enrollment.offering.course.name }}
+                                            </div>
+                                            <div class="small text-muted">
+                                                {{ enrollment.offering.academic_year.name }}
+                                                · {{ enrollment.offering.semester.name }}
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            {% with assignments=enrollment.offering.teaching_assignments.all %}
+                                                {% for assignment in assignments %}
+                                                    {{ assignment.teacher.user.get_full_name|default:assignment.teacher.employee_number }}{% if not forloop.last %}, {% endif %}
+                                                {% empty %}
+                                                    <span class="text-muted">Not assigned</span>
+                                                {% endfor %}
+                                            {% endwith %}
+                                        </td>
+
+                                        <td class="text-end pe-3">
+                                            <a
+                                                class="btn btn-sm btn-outline-primary"
+                                                href="{% url 'students:unit_detail' enrollment.pk %}">
+                                                Open
+                                                <i class="bi bi-arrow-up-right ms-1"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="4">
+                                            <div class="empty-state">
+                                                <i class="bi bi-journal-x"></i>
+                                                You do not have active course unit enrolments yet.
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="col-12 col-xl-5">
+                <div class="dashboard-card">
+                    <div class="dashboard-card-header">
+                        <div class="card-heading">Unit results</div>
+                        <p class="card-description">
+                            Assessment completion and finalized grades.
+                        </p>
+                    </div>
+
+                    <div class="list-group list-group-flush">
+                        {% for result in unit_results %}
+                            <div class="result-item">
+                                <div class="d-flex justify-content-between align-items-start gap-3">
+                                    <div class="min-w-0">
+                                        <div class="result-name">
+                                            {{ result.enrollment.offering.course_unit.name }}
+                                        </div>
+                                        <div class="result-meta mt-1">
+                                            {{ result.completed_count }}/5 assessments marked
+                                            {% if not result.is_final %}· Provisional{% endif %}
+                                        </div>
+                                    </div>
+
+                                    <div class="text-end flex-shrink-0">
+                                        <div class="result-score">
+                                            {% if result.is_final %}
+                                                {{ result.percentage }}%
+                                            {% else %}
+                                                —
+                                            {% endif %}
+                                        </div>
+                                        <div class="result-meta">
+                                            {% if result.is_final %}
+                                                Grade {{ result.grade }}
+                                            {% else %}
+                                                Not final
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="progress mt-3">
+                                    <div
+                                        class="progress-bar bg-primary result-progress"
+                                        data-progress="{% widthratio result.completed_count 5 100 %}"
+                                        role="progressbar"
+                                        aria-valuenow="{{ result.completed_count }}"
+                                        aria-valuemin="0"
+                                        aria-valuemax="5">
+                                    </div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="empty-state">
+                                <i class="bi bi-clipboard-data"></i>
+                                Your results will appear after assessments are created and marked.
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- Quick access -->
+        <div class="mb-3">
+            <div class="card-heading">Quick access</div>
+            <p class="card-description">Important areas of your student account.</p>
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-12 col-md-4">
+                <a class="quick-link" href="{% url 'attendance:student_attendance' %}">
+                    <span class="quick-link-icon"><i class="bi bi-calendar-check"></i></span>
+                    <span>
+                        <span class="quick-link-title d-block">My attendance</span>
+                        <span class="quick-link-description">View attendance by course unit.</span>
+                    </span>
+                    <i class="bi bi-chevron-right ms-auto text-muted"></i>
+                </a>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <a class="quick-link" href="{% url 'risk_predictions:student_dashboard' %}">
+                    <span class="quick-link-icon"><i class="bi bi-graph-up-arrow"></i></span>
+                    <span>
+                        <span class="quick-link-title d-block">Academic progress</span>
+                        <span class="quick-link-description">Review grades and academic risk.</span>
+                    </span>
+                    <i class="bi bi-chevron-right ms-auto text-muted"></i>
+                </a>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <a class="quick-link" href="{% url 'finance:my_statement' %}">
+                    <span class="quick-link-icon"><i class="bi bi-receipt"></i></span>
+                    <span>
+                        <span class="quick-link-title d-block">Fee statement</span>
+                        <span class="quick-link-description">View invoices, payments and balance.</span>
+                    </span>
+                    <i class="bi bi-chevron-right ms-auto text-muted"></i>
+                </a>
+            </div>
+
+        </div>
+
+    {% else %}
+
+        <div class="alert alert-warning border-0 shadow-sm rounded-3">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>
+                    Your student account does not have a student profile.
+                    Please contact the administrator.
+                </div>
+            </div>
+        </div>
+
+    {% endif %}
+
+</div>
+
+
+{{ attendance_chart|json_script:"student-attendance-data" }}
+{{ performance_chart|json_script:"student-performance-data" }}
+{{ risk.chart|json_script:"student-risk-data" }}
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+<script>
+(function () {
+    "use strict";
+
+    function readChartData(elementId) {
+        const element = document.getElementById(elementId);
+
+        if (!element) {
+            return { labels: [], values: [] };
+        }
+
+        try {
+            const data = JSON.parse(element.textContent);
+
+            return {
+                labels: Array.isArray(data.labels) ? data.labels : [],
+                values: Array.isArray(data.values) ? data.values : []
+            };
+        } catch (error) {
+            console.error("Unable to read dashboard chart data:", error);
+            return { labels: [], values: [] };
+        }
+    }
+
+    function showEmptyChart(wrapperId, message) {
+        const wrapper = document.getElementById(wrapperId);
+
+        if (!wrapper) return;
+
+        wrapper.innerHTML = `
+            <div class="chart-empty">
+                <i class="bi bi-bar-chart"></i>
+                <span>${message}</span>
+            </div>
+        `;
+    }
+
+    function createDoughnutChart(canvasId, wrapperId, data, colors) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+
+        const hasData = data.values.some(
+            value => Number.isFinite(Number(value)) && Number(value) > 0
+        );
+
+        if (!hasData) {
+            showEmptyChart(wrapperId, "No chart data is available yet.");
+            return;
+        }
+
+        if (typeof Chart === "undefined") {
+            showEmptyChart(wrapperId, "Charts could not be loaded.");
+            return;
+        }
+
+        new Chart(canvas, {
+            type: "doughnut",
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    data: data.values,
+                    backgroundColor: colors,
+                    borderColor: "#ffffff",
+                    borderWidth: 3,
+                    hoverOffset: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "66%",
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: {
+                            usePointStyle: true,
+                            pointStyle: "circle",
+                            boxWidth: 8,
+                            padding: 14,
+                            font: { size: 11 }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function createPerformanceChart(data) {
+        const canvas = document.getElementById("studentPerformance");
+        if (!canvas) return;
+
+        if (!data.values.length) {
+            showEmptyChart(
+                "studentPerformanceWrap",
+                "Finalized results will appear here when available."
+            );
+            return;
+        }
+
+        if (typeof Chart === "undefined") {
+            showEmptyChart(
+                "studentPerformanceWrap",
+                "Charts could not be loaded."
+            );
+            return;
+        }
+
+        new Chart(canvas, {
+            type: "bar",
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    label: "Final result (%)",
+                    data: data.values,
+                    backgroundColor: "#4778ce",
+                    borderRadius: 7,
+                    maxBarThickness: 42
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: context => " " + context.parsed.y + "%"
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: value => value + "%"
+                        },
+                        grid: { color: "#edf1f6" }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 10 } }
+                    }
+                }
+            }
+        });
+    }
+
+    function initializeProgressBars() {
+        document.querySelectorAll(".result-progress").forEach(function (bar) {
+            const rawValue = Number(bar.dataset.progress);
+            const safeValue = Number.isFinite(rawValue)
+                ? Math.min(100, Math.max(0, rawValue))
+                : 0;
+
+            bar.style.width = safeValue + "%";
+        });
+    }
+
+    /* Rotating risk slides */
+
+    function initializeRiskSlideshow() {
+        const panel = document.getElementById("studentRiskPanel");
+        if (!panel) return;
+
+        const slides = Array.from(
+            panel.querySelectorAll("[data-risk-slide]")
+        );
+
+        const dotsContainer = document.getElementById("riskSlideDots");
+        const counter = document.getElementById("riskSlideCounter");
+        const previousButton = document.getElementById("riskPrevious");
+        const nextButton = document.getElementById("riskNext");
+
+        if (!slides.length) return;
+
+        let activeIndex = 0;
+        let rotationTimer = null;
+        const rotationDelay = 7000;
+
+        function showSlide(index) {
+            activeIndex = (index + slides.length) % slides.length;
+
+            slides.forEach(function (slide, slideIndex) {
+                const active = slideIndex === activeIndex;
+                slide.classList.toggle("active", active);
+                slide.setAttribute("aria-hidden", active ? "false" : "true");
+            });
+
+            if (dotsContainer) {
+                dotsContainer.querySelectorAll(".risk-dot").forEach(
+                    function (dot, dotIndex) {
+                        dot.classList.toggle(
+                            "active",
+                            dotIndex === activeIndex
+                        );
+                        dot.setAttribute(
+                            "aria-current",
+                            dotIndex === activeIndex ? "true" : "false"
+                        );
+                    }
+                );
+            }
+
+            if (counter) {
+                counter.textContent =
+                    (activeIndex + 1) + " of " + slides.length + " units";
+            }
+        }
+
+        function stopRotation() {
+            if (rotationTimer) {
+                window.clearInterval(rotationTimer);
+                rotationTimer = null;
+            }
+        }
+
+        function startRotation() {
+            stopRotation();
+
+            if (slides.length < 2) return;
+
+            rotationTimer = window.setInterval(function () {
+                if (!document.hidden) {
+                    showSlide(activeIndex + 1);
+                }
+            }, rotationDelay);
+        }
+
+        if (dotsContainer) {
+            dotsContainer.innerHTML = "";
+
+            slides.forEach(function (_, index) {
+                const dot = document.createElement("button");
+                dot.type = "button";
+                dot.className = "risk-dot";
+                dot.setAttribute("aria-label", "Show unit " + (index + 1));
+
+                dot.addEventListener("click", function () {
+                    showSlide(index);
+                    startRotation();
+                });
+
+                dotsContainer.appendChild(dot);
+            });
+        }
+
+        if (previousButton) {
+            previousButton.addEventListener("click", function () {
+                showSlide(activeIndex - 1);
+                startRotation();
+            });
+        }
+
+        if (nextButton) {
+            nextButton.addEventListener("click", function () {
+                showSlide(activeIndex + 1);
+                startRotation();
+            });
+        }
+
+        panel.addEventListener("mouseenter", stopRotation);
+        panel.addEventListener("mouseleave", startRotation);
+        panel.addEventListener("focusin", stopRotation);
+        panel.addEventListener("focusout", startRotation);
+
+        document.addEventListener("visibilitychange", function () {
+            if (document.hidden) {
+                stopRotation();
+            } else {
+                startRotation();
+            }
+        });
+
+        showSlide(0);
+        startRotation();
+    }
+
+    /*
+     * Check for changed predictions every 60 seconds.
+     * The endpoint refreshes predictions for this authenticated student only.
+     * If the latest prediction records have changed, reload the page to render
+     * the updated cards and recommendations.
+     */
+    function initializeRiskPolling() {
+        const panel = document.getElementById("studentRiskPanel");
+        if (!panel) return;
+
+        const status = document.getElementById("riskRefreshStatus");
+        const initialSignature = panel.dataset.riskSignature || "";
+
+        let requestInProgress = false;
+
+        async function checkForRiskUpdates() {
+            if (requestInProgress || document.hidden) return;
+
+            requestInProgress = true;
+
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.set("risk_feed", "1");
+
+                const response = await fetch(url.toString(), {
+                    method: "GET",
+                    credentials: "same-origin",
+                    headers: {
+                        "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error("Risk refresh request failed.");
+                }
+
+                const data = await response.json();
+
+                if (
+                    typeof data.signature === "string" &&
+                    data.signature !== initialSignature
+                ) {
+                    if (status) {
+                        status.innerHTML =
+                            '<i class="bi bi-arrow-repeat"></i> Updating academic guidance';
+                    }
+
+                    window.location.reload();
+                    return;
+                }
+
+                if (status) {
+                    status.innerHTML =
+                        '<i class="bi bi-check-circle text-success"></i> Up to date';
+                }
+            } catch (error) {
+                console.warn("Unable to refresh academic risk data:", error);
+
+                if (status) {
+                    status.innerHTML =
+                        '<i class="bi bi-cloud-slash"></i> Refresh unavailable';
+                }
+            } finally {
+                requestInProgress = false;
+            }
+        }
+
+        window.setInterval(checkForRiskUpdates, 60000);
+    }
+
+    function initializeDashboard() {
+        initializeProgressBars();
+        initializeRiskSlideshow();
+        initializeRiskPolling();
+
+        if (typeof Chart === "undefined") {
+            showEmptyChart(
+                "studentAttendanceWrap",
+                "Charts could not be loaded."
+            );
+            showEmptyChart(
+                "studentPerformanceWrap",
+                "Charts could not be loaded."
+            );
+            showEmptyChart(
+                "studentRiskWrap",
+                "Charts could not be loaded."
+            );
+            return;
+        }
+
+        const attendance = readChartData("student-attendance-data");
+        const performance = readChartData("student-performance-data");
+        const risk = readChartData("student-risk-data");
+
+        createDoughnutChart(
+            "studentAttendance",
+            "studentAttendanceWrap",
+            attendance,
+            ["#219653", "#e05252", "#f2c94c", "#2d9cdb"]
+        );
+
+        createPerformanceChart(performance);
+
+        createDoughnutChart(
+            "studentRisk",
+            "studentRiskWrap",
+            risk,
+            ["#e05252", "#f2994a", "#219653", "#9aa5b1"]
+        );
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initializeDashboard);
+    } else {
+        initializeDashboard();
+    }
+})();
+</script>
+
+{% endblock %}

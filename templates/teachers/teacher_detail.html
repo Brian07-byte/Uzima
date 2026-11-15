@@ -1,0 +1,131 @@
+
+{% extends "base.html" %}
+
+{% block title %}Teacher Details - Uzima{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <a href="{% url 'teachers:list' %}" class="text-decoration-none">
+                <i class="bi bi-arrow-left"></i> Back to Teachers
+            </a>
+            <h3 class="fw-bold mt-2 mb-1">Teacher Details</h3>
+            <p class="text-muted mb-0">Teacher profile and assigned course units.</p>
+        </div>
+
+        <a href="{% url 'teachers:update' teacher.pk %}" class="btn btn-primary">
+            <i class="bi bi-pencil"></i> Edit Profile
+        </a>
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+
+                    <div class="text-center mb-4">
+                        <div class="rounded-circle bg-primary-subtle text-primary d-inline-flex
+                                    justify-content-center align-items-center mb-3"
+                             style="width:75px;height:75px;font-size:28px;">
+                            <i class="bi bi-person-badge"></i>
+                        </div>
+
+                        <h5 class="fw-bold mb-1">
+                            {{ teacher.user.get_full_name|default:teacher.user.username }}
+                        </h5>
+
+                        <span class="text-muted">{{ teacher.employee_number }}</span>
+
+                        <div class="mt-2">
+                            {% if teacher.is_active %}
+                                <span class="badge bg-success-subtle text-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="mb-3">
+                        <small class="text-muted">Email address</small>
+                        <div class="fw-medium">{{ teacher.user.email }}</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <small class="text-muted">Phone number</small>
+                        <div class="fw-medium">{{ teacher.user.phone_number|default:"Not provided" }}</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <small class="text-muted">Qualification</small>
+                        <div class="fw-medium">{{ teacher.qualification }}</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <small class="text-muted">Specialization</small>
+                        <div class="fw-medium">{{ teacher.specialization|default:"Not provided" }}</div>
+                    </div>
+
+                    <div>
+                        <small class="text-muted">Date joined</small>
+                        <div class="fw-medium">{{ teacher.date_joined|date:"d M Y" }}</div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="fw-bold mb-0">Teaching Assignments</h5>
+                        <small class="text-muted">Course units assigned to this teacher.</small>
+                    </div>
+                    <a href="{% url 'teachers:assignment_create' %}" class="btn btn-sm btn-primary">
+                        Add Assignment
+                    </a>
+                </div>
+
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Course</th>
+                                    <th>Course Unit</th>
+                                    <th>Academic Year</th>
+                                    <th>Semester</th>
+                                    <th>Study Year</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for assignment in teacher.teaching_assignments.all %}
+                                <tr>
+                                    <td>{{ assignment.offering.course.name }}</td>
+                                    <td>{{ assignment.offering.course_unit.name }}</td>
+                                    <td>{{ assignment.offering.academic_year.name }}</td>
+                                    <td>{{ assignment.offering.semester.name }}</td>
+                                    <td>{{ assignment.offering.study_year }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">
+                                        No teaching assignments yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

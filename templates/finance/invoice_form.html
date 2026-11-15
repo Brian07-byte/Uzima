@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Generate Invoice - Uzima{% endblock %}
+
+{% block content %}
+<!-- Header Toolbar -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">
+    <div>
+        <h2 class="h5 fw-bold text-dark mb-0">Issue Invoice</h2>
+        <p class="text-muted small mb-0">Generate and issue new fee invoices to student accounts.</p>
+    </div>
+    <a href="{% url 'finance:dashboard' %}" class="btn btn-outline-secondary btn-sm px-3">
+        <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+    </a>
+</div>
+
+<!-- Centered Form Card Container -->
+<div class="row justify-content-center">
+    <div class="col-xl-8 col-lg-10">
+        <div class="card border-0 shadow-sm rounded-3 bg-white">
+            <div class="card-body p-4">
+                
+                <form method="post" class="needs-validation" novalidate>
+                    {% csrf_token %}
+                    
+                    <!-- Rendered Django Form Fields wrapper -->
+                    <div class="invoice-form-fields">
+                        {{ form.as_p }}
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top mt-4">
+                        <a href="{% url 'finance:dashboard' %}" class="btn btn-light border btn-sm px-4 text-secondary">
+                            Cancel
+                        </a>
+                        <button class="btn btn-primary btn-sm px-4 fw-medium" type="submit">
+                            <i class="bi bi-file-earmark-plus me-1"></i> Generate & Issue Invoice
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

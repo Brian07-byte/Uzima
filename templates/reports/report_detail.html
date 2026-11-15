@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+
+{% block title %}{{ category.title }} | Uzima Reports{% endblock %}
+
+{% block extra_css %}
+<style>
+    .report-heading {
+        background: #fff;
+        border: 1px solid #e8edf3;
+        border-radius: 1rem;
+        padding: 1.25rem;
+    }
+    .report-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 0.75rem;
+        background-color: #eef2ff;
+        color: #4f46e5;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+    }
+    .report-stat {
+        height: 100%;
+        background: #fff;
+        border: 1px solid #e8edf3;
+        border-radius: 0.85rem;
+        padding: 1rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    }
+    .report-stat .value {
+        font-size: 1.35rem;
+        font-weight: 750;
+        color: #1d2b3c;
+        overflow-wrap: anywhere;
+    }
+    .report-stat .label {
+        font-size: 0.78rem;
+        color: #738095;
+    }
+    .report-chart {
+        height: 300px;
+        position: relative;
+        width: 100%;
+    }
+    .table thead th {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.035em;
+        color: #64748b;
+        background: #f7f9fc;
+        white-space: nowrap;
+    }
+    .table tbody td {
+        font-size: 0.84rem;
+        vertical-align: middle;
+    }
+    .filter-label {
+        font-size: 0.76rem;
+        font-weight: 650;
+        color: #59677a;
+        margin-bottom: 0.35rem;
+    }
+    @media print {
+        .app-sidebar, .top-navbar, .footer, .btn, .card-header small, .filter-label,
+        form, .report-heading a {
+            display: none !important;
+        }
+        .main-panel {
+            padding: 0 !important;
+        }
+        .card, .report-stat {
+            box-shadow: none !important;
+            border: 1px solid #ddd !important;
+        }
+        body {
+            background: #fff !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <!-- Header Controls -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div>
+            <a href="{% url 'reports:dashboard' %}" class="text-decoration-none small text-muted">
+                <i class="bi bi-arrow-left me-1"></i>Reports Centre
+            </a>
+            <div class="d-flex align-items-center gap-3 mt-2">
+                <span class="report-icon"><i class="bi {{ category.icon|default:'bi-bar-chart' }}"></i></span>
+                <div>
+                    <h3 class="fw-bold mb-0">{{ category.title }}</h3>
+                    <p class="text-muted small mb-0">{{ category.description }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'reports:csv' category_key %}?{{ request.GET.urlencode }}">
+                <i class="bi bi-filetype-csv me-1"></i>CSV
+            </a>
+            <a class="btn btn-outline-success btn-sm" href="{% url 'reports:excel' category_key %}?{{ request.GET.urlencode }}">
+                <i class="bi bi-file-earmark-excel me-1"></i>Excel
+            </a>
+            <a class="btn btn-primary btn-sm" href="{% url 'reports:pdf' category_key %}?{{ request.GET.urlencode }}">
+                <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+            </a>
+            <button type="button" class="btn btn-outline-primary btn-sm" onclick="window.print()">
+                <i class="bi bi-printer me-1"></i>Print
+            </button>
+        </div>
+    </div>
+
+    <!-- Filter Form Section -->
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                {% if category_key != "staff" and category_key != "institutional" %}
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="filter-label">Course</label>
+                    <select name="course" class="form-select form-select-sm">
+                        <option value="">All courses</option>
+                        {% for item in courses %}
+                            <option value="{{ item.pk }}" {% if filters.course == item.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ item.code }} — {{ item.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="filter-label">Academic year</label>
+                    <select name="academic_year" class="form-select form-select-sm">
+                        <option value="">All academic years</option>
+                        {% for item in academic_years %}
+                            <option value="{{ item.pk }}" {% if filters.academic_year == item.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ item.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-6 col-xl-2">
+                    <label class="filter-label">Semester</label>
+                    <select name="semester" class="form-select form-select-sm">
+                        <option value="">All semesters</option>
+                        {% for item in semesters %}
+                            <option value="{{ item.pk }}" {% if filters.semester == item.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ item.name }} · {{ item.academic_year.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6 col-md-3 col-xl-2">
+                    <label class="filter-label">From date</label>
+                    <input type="date" name="start_date" class="form-control form-control-sm" value="{{ filters.start_date|date:'Y-m-d' }}">
+                </div>
+                <div class="col-6 col-md-3 col-xl-2">
+                    <label class="filter-label">To date</label>
+                    <input type="date" name="end_date" class="form-control form-control-sm" value="{{ filters.end_date|date:'Y-m-d' }}">
+                </div>
+                {% endif %}
+
+                {% if category_key == "students" %}
+                <div class="col-12 col-md-4 col-xl-2">
+                    <label class="filter-label">Enrolment status</label>
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="">All statuses</option>
+                        <option value="ACTIVE" {% if filters.status == "ACTIVE" %}selected{% endif %}>Active</option>
+                        <option value="COMPLETED" {% if filters.status == "COMPLETED" %}selected{% endif %}>Completed</option>
+                        <option value="SUSPENDED" {% if filters.status == "SUSPENDED" %}selected{% endif %}>Suspended</option>
+                        <option value="WITHDRAWN" {% if filters.status == "WITHDRAWN" %}selected{% endif %}>Withdrawn</option>
+                    </select>
+                </div>
+                {% endif %}
+
+                {% if category_key == "staff" %}
+                <div class="col-12 col-md-4 col-xl-3">
+                    <label class="filter-label">Staff status</label>
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="">All staff</option>
+                        <option value="ACTIVE" {% if filters.status == "ACTIVE" %}selected{% endif %}>Active</option>
+                        <option value="INACTIVE" {% if filters.status == "INACTIVE" %}selected{% endif %}>Inactive</option>
+                    </select>
+                </div>
+                {% endif %}
+
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="bi bi-funnel me-1"></i>Apply filters
+                    </button>
+                    <a href="{% url 'reports:detail' category_key %}" class="btn btn-light border btn-sm">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Summary Details Bar -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <span class="small text-muted">Generated {{ generated_at|date:"d M Y, H:i" }}</span>
+        <span class="small text-muted">{{ report.rows|length }} rows displayed</span>
+    </div>
+
+    <!-- Summary Cards -->
+    {% if report.stats %}
+    <div class="row g-3 mb-3">
+        {% for label, value in report.stats %}
+        <div class="col-6 col-lg-3">
+            <div class="report-stat">
+                <div class="label mb-2">{{ label }}</div>
+                <div class="value">{{ value }}</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Chart Visualizations -->
+    {% if report.chart %}
+    <div class="row g-3 mb-3">
+        <div class="col-12 {% if report.chart.secondary %}col-xl-6{% endif %}">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">{{ report.chart.title }}</h6>
+                    <div class="report-chart"><canvas id="reportChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+        {% if report.chart.secondary %}
+        <div class="col-12 col-xl-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">{{ report.chart.secondary.title }}</h6>
+                    <div class="report-chart"><canvas id="secondaryReportChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if result_limit_note %}
+    <div class="alert alert-info small mb-3">{{ result_limit_note }}</div>
+    {% endif %}
+
+    <!-- Data Table Card -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <div>
+                <h6 class="fw-bold mb-0">Report records</h6>
+                <small class="text-muted">Data is read-only and sourced from the relevant Uzima module.</small>
+            </div>
+            <span class="badge text-bg-light border">{{ report.rows|length }} records</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        {% for column in report.columns %}
+                            <th>{{ column }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in report.rows %}
+                    <tr>
+                        {% for value in row %}
+                            <td>{{ value|default_if_none:"—" }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="{{ report.columns|length|default:1 }}" class="text-center py-5">
+                            <i class="bi bi-inbox fs-2 text-muted d-block mb-2"></i>
+                            <div class="fw-semibold">No records found</div>
+                            <div class="text-muted small">Try changing the filters or check whether records have been entered in the source module.</div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-white small text-muted py-3">
+            Personal and institutional information is confidential. Share exported reports only with authorised recipients.
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ chart_json|json_script:"chart-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+(function () {
+    const rawData = document.getElementById("chart-data");
+    if (!rawData) return;
+
+    let chartData = null;
+    try {
+        chartData = JSON.parse(rawData.textContent);
+    } catch (e) {
+        console.error("Failed to parse chart data:", e);
+        return;
+    }
+
+    const createChart = (canvasId, data) => {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas || !data) return;
+
+        new Chart(canvas, {
+            type: data.type || "bar",
+            data: {
+                labels: data.labels || [],
+                datasets: [{
+                    label: "Records",
+                    data: data.values || [],
+                    borderWidth: 2,
+                    borderRadius: data.type === "bar" ? 6 : 0,
+                    backgroundColor: data.type === "line" 
+                        ? "rgba(23,78,166,.12)" 
+                        : ["#174ea6", "#27a66b", "#f2b544", "#e45b67", "#7b68c8", "#4da6b8", "#94a3b8"],
+                    borderColor: data.type === "line" ? "#174ea6" : "#ffffff",
+                    fill: data.type === "line",
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: data.type !== "bar",
+                        position: "bottom"
+                    }
+                },
+                scales: data.type === "bar" ? {
+                    y: { beginAtZero: true, ticks: { precision: 0 } },
+                    x: { grid: { display: false } }
+                } : {}
+            }
+        });
+    };
+
+    if (chartData) {
+        createChart("reportChart", chartData);
+        if (chartData.secondary) {
+            createChart("secondaryReportChart", chartData.secondary);
+        }
+    }
+})();
+</script>
+{% endblock %}

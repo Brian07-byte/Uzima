@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Pay Invoice - Uzima{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h4 class="mb-1">Make a Fee Payment</h4>
+            <p class="text-muted">Local development payment simulator.</p>
+
+            <div class="border rounded p-3 mb-4">
+                <div class="small text-muted">Invoice Number</div>
+                <strong>{{ invoice.invoice_number }}</strong>
+
+                <hr>
+
+                <div class="small text-muted">Semester</div>
+                <strong>{{ invoice.fee_structure.semester.name }}</strong>
+
+                <hr>
+
+                <div class="small text-muted">Invoice Amount</div>
+                <strong>KES {{ invoice.amount|floatformat:2 }}</strong>
+
+                <hr>
+
+                <div class="small text-muted">Outstanding Balance</div>
+                <h3>KES {{ invoice_balance|floatformat:2 }}</h3>
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+
+                <div class="alert alert-info">
+                    This is a simulated local payment. A successful payment is
+                    automatically confirmed and reflected in your fee statement.
+                </div>
+
+                <button class="btn btn-primary" type="submit">
+                    Simulate Payment
+                </button>
+                <a href="{% url 'finance:my_statement' %}"
+                   class="btn btn-outline-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

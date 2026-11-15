@@ -1,0 +1,70 @@
+
+{% extends "base.html" %}
+
+{% block title %}Create Teaching Assignment - Uzima{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <div class="mb-4">
+        <a href="{% url 'teachers:assignments' %}" class="text-decoration-none">
+            <i class="bi bi-arrow-left"></i> Back to Assignments
+        </a>
+        <h3 class="fw-bold mt-3 mb-1">Create Teaching Assignment</h3>
+        <p class="text-muted mb-0">
+            Assign a teacher to a course unit offering.
+        </p>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+
+            <form method="post">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+
+                <div class="mb-3">
+                    <label for="{{ form.teacher.id_for_label }}" class="form-label fw-semibold">
+                        Teacher
+                    </label>
+                    {{ form.teacher }}
+                    {% for error in form.teacher.errors %}
+                    <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.offering.id_for_label }}" class="form-label fw-semibold">
+                        Course Unit Offering
+                    </label>
+                    {{ form.offering }}
+                    {% for error in form.offering.errors %}
+                    <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                    <div class="form-text">
+                        Only active course unit offerings are available.
+                    </div>
+                </div>
+
+                <hr class="my-4">
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        Save Assignment
+                    </button>
+                    <a href="{% url 'teachers:assignments' %}"
+                       class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

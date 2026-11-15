@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+
+{% block title %}Unit Attendance - Uzima{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid px-0">
+
+    <!-- Page Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+
+        <div>
+            <h3 class="fw-bold mb-1">Unit Attendance</h3>
+            <p class="text-muted mb-0">
+                View your attendance history and performance for this course unit.
+            </p>
+        </div>
+
+        <a href="{% url 'attendance:student_attendance' %}"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>
+            Back to My Attendance
+        </a>
+
+    </div>
+
+
+    <!-- Unit Information -->
+    <div class="card content-card mb-4">
+        <div class="card-body">
+
+            <div class="row g-3 align-items-center">
+
+                <div class="col-md-8">
+                    <span class="text-muted small text-uppercase fw-semibold">
+                        Course Unit
+                    </span>
+
+                    <h4 class="fw-bold mt-1 mb-2">
+                        {{ enrollment.offering.course_unit.name }}
+                    </h4>
+
+                    <div class="d-flex flex-wrap gap-3 text-muted small">
+
+                        <span>
+                            <i class="bi bi-book me-1"></i>
+                            {{ enrollment.offering.course.name }}
+                        </span>
+
+                        <span>
+                            <i class="bi bi-hash me-1"></i>
+                            {{ enrollment.offering.course_unit.code }}
+                        </span>
+
+                        <span>
+                            <i class="bi bi-calendar3 me-1"></i>
+                            {{ enrollment.offering.academic_year.name }}
+                        </span>
+
+                        <span>
+                            <i class="bi bi-calendar-check me-1"></i>
+                            {{ enrollment.offering.semester.name }}
+                        </span>
+
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    <span class="badge bg-success-subtle text-success px-3 py-2">
+                        {{ enrollment.get_status_display }}
+                    </span>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- Attendance Summary -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-lg-3">
+            <div class="card content-card h-100">
+                <div class="card-body">
+                    <div class="text-muted small mb-2">
+                        Attendance Rate
+                    </div>
+
+                    <h3 class="fw-bold mb-0">
+                        {% if summary.percentage != None %}
+                            {{ summary.percentage }}%
+                        {% else %}
+                            --
+                        {% endif %}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card content-card h-100">
+                <div class="card-body">
+                    <div class="text-muted small mb-2">
+                        Present
+                    </div>
+
+                    <h3 class="fw-bold text-success mb-0">
+                        {{ summary.present }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card content-card h-100">
+                <div class="card-body">
+                    <div class="text-muted small mb-2">
+                        Late
+                    </div>
+
+                    <h3 class="fw-bold text-warning mb-0">
+                        {{ summary.late }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card content-card h-100">
+                <div class="card-body">
+                    <div class="text-muted small mb-2">
+                        Absent
+                    </div>
+
+                    <h3 class="fw-bold text-danger mb-0">
+                        {{ summary.absent }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- Attendance Explanation -->
+    <div class="card content-card mb-4">
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    <div class="small text-muted">Completed sessions</div>
+                    <div class="fw-semibold">
+                        {{ summary.eligible_sessions }}
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="small text-muted">Sessions attended</div>
+                    <div class="fw-semibold">
+                        {{ summary.attended_sessions }}
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="small text-muted">Excused absences</div>
+                    <div class="fw-semibold">
+                        {{ summary.excused }}
+                    </div>
+                </div>
+
+            </div>
+
+            <hr>
+
+            <p class="small text-muted mb-0">
+                Attendance rate is calculated using Present and Late records
+                divided by Present, Late and Absent records. Excused sessions
+                are excluded from the calculation. Only completed sessions count.
+            </p>
+
+        </div>
+    </div>
+
+
+    <!-- Attendance History -->
+    <div class="card content-card">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">
+                <i class="bi bi-calendar-week me-2"></i>
+                Attendance History
+            </h5>
+        </div>
+
+        <div class="card-body p-0">
+
+            {% if records %}
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle mb-0">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Date</th>
+                                <th>Lesson</th>
+                                <th>Topic</th>
+                                <th>Status</th>
+                                <th>Remarks</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for record in records %}
+
+                                <tr>
+
+                                    <td class="ps-3">
+                                        {{ record.session.session_date|date:"d M Y" }}
+                                    </td>
+
+                                    <td>
+                                        {{ record.session.lesson_number }}
+                                    </td>
+
+                                    <td>
+                                        {{ record.session.topic|default:"—" }}
+                                    </td>
+
+                                    <td>
+                                        {% if record.status == "PRESENT" %}
+                                            <span class="badge bg-success-subtle text-success">
+                                                Present
+                                            </span>
+
+                                        {% elif record.status == "LATE" %}
+                                            <span class="badge bg-warning-subtle text-warning-emphasis">
+                                                Late
+                                            </span>
+
+                                        {% elif record.status == "ABSENT" %}
+                                            <span class="badge bg-danger-subtle text-danger">
+                                                Absent
+                                            </span>
+
+                                        {% elif record.status == "EXCUSED" %}
+                                            <span class="badge bg-info-subtle text-info-emphasis">
+                                                Excused
+                                            </span>
+
+                                        {% else %}
+                                            <span class="badge bg-secondary">
+                                                {{ record.get_status_display }}
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {{ record.remarks|default:"—" }}
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div class="text-center py-5">
+
+                    <div class="mb-3">
+                        <i class="bi bi-calendar-x text-muted"
+                           style="font-size: 2.5rem;"></i>
+                    </div>
+
+                    <h6 class="fw-semibold">No attendance records yet</h6>
+
+                    <p class="text-muted small mb-0">
+                        Your attendance history for this unit will appear here
+                        after your teacher completes an attendance session.
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,560 @@
+{% extends "base.html" %}
+
+{% block title %}{{ enrollment.offering.course_unit.name }} | Uzima{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+    <!-- Unit heading -->
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <a href="{% url 'students:my_units' %}"
+               class="small text-decoration-none text-muted">
+                <i class="bi bi-arrow-left me-1"></i>
+                Back to My Course Units
+            </a>
+
+            <div class="mt-2">
+                <span class="badge text-bg-primary">
+                    {{ enrollment.offering.course_unit.code }}
+                </span>
+
+                <span class="badge bg-success-subtle text-success">
+                    {{ enrollment.get_status_display }}
+                </span>
+            </div>
+
+            <h3 class="fw-bold mt-2 mb-1">
+                {{ enrollment.offering.course_unit.name }}
+            </h3>
+
+            <p class="text-muted mb-0">
+                {{ enrollment.offering.course.name }} ·
+                {{ enrollment.offering.academic_year.name }} ·
+                {{ enrollment.offering.semester.name }}
+            </p>
+        </div>
+    </div>
+
+    <!-- Unit navigation -->
+    <ul class="nav nav-tabs mb-4" id="studentUnitTabs" role="tablist">
+
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active"
+                    id="overview-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#overview"
+                    type="button"
+                    role="tab"
+                    aria-controls="overview"
+                    aria-selected="true">
+                <i class="bi bi-grid me-1"></i>
+                Overview
+            </button>
+        </li>
+
+        <li class="nav-item" role="presentation">
+            <button class="nav-link"
+                    id="attendance-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#attendance"
+                    type="button"
+                    role="tab"
+                    aria-controls="attendance"
+                    aria-selected="false">
+                <i class="bi bi-calendar-check me-1"></i>
+                Attendance
+            </button>
+        </li>
+
+        <li class="nav-item" role="presentation">
+            <button class="nav-link"
+                    id="assessments-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#assessments"
+                    type="button"
+                    role="tab"
+                    aria-controls="assessments"
+                    aria-selected="false">
+                <i class="bi bi-journal-text me-1"></i>
+                Assessments & Grades
+            </button>
+        </li>
+
+    </ul>
+
+    <div class="tab-content">
+
+        <!-- ================================================= -->
+        <!-- OVERVIEW -->
+        <!-- ================================================= -->
+
+        <div class="tab-pane fade show active"
+             id="overview"
+             role="tabpanel"
+             aria-labelledby="overview-tab">
+
+            <div class="row g-3">
+
+                <!-- Unit information -->
+                <div class="col-12 col-lg-8">
+                    <div class="card content-card h-100">
+                        <div class="card-body p-4">
+
+                            <h5 class="fw-bold mb-3">
+                                Unit Overview
+                            </h5>
+
+                            <div class="row g-3">
+
+                                <div class="col-6 col-md-4">
+                                    <div class="small text-muted">Course</div>
+                                    <div class="fw-semibold">
+                                        {{ enrollment.offering.course.name }}
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-4">
+                                    <div class="small text-muted">Academic Year</div>
+                                    <div class="fw-semibold">
+                                        {{ enrollment.offering.academic_year.name }}
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-4">
+                                    <div class="small text-muted">Semester</div>
+                                    <div class="fw-semibold">
+                                        {{ enrollment.offering.semester.name }}
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-4">
+                                    <div class="small text-muted">Study Year</div>
+                                    <div class="fw-semibold">
+                                        Year {{ enrollment.offering.study_year }}
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-4">
+                                    <div class="small text-muted">Enrollment Date</div>
+                                    <div class="fw-semibold">
+                                        {{ enrollment.enrollment_date|date:"d M Y" }}
+                                    </div>
+                                </div>
+
+                                <div class="col-6 col-md-4">
+                                    <div class="small text-muted">Enrollment Status</div>
+                                    <div class="fw-semibold">
+                                        {{ enrollment.get_status_display }}
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Unit teachers -->
+                <div class="col-12 col-lg-4">
+                    <div class="card content-card h-100">
+                        <div class="card-body p-4">
+
+                            <h5 class="fw-bold mb-3">
+                                Unit Teacher(s)
+                            </h5>
+
+                            {% for assignment in enrollment.offering.teaching_assignments.all %}
+
+                                <div class="d-flex align-items-center gap-3 mb-3">
+
+                                    <div class="rounded-circle bg-primary-subtle text-primary
+                                                d-flex align-items-center justify-content-center"
+                                         style="width:42px;height:42px;flex-shrink:0;">
+                                        <i class="bi bi-person-fill"></i>
+                                    </div>
+
+                                    <div>
+                                        <div class="fw-semibold">
+                                            {{ assignment.teacher.user.get_full_name|default:assignment.teacher.user.username }}
+                                        </div>
+
+                                        <div class="small text-muted">
+                                            {{ assignment.teacher.employee_number }}
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                            {% empty %}
+
+                                <p class="text-muted small mb-0">
+                                    No teacher has been assigned to this unit yet.
+                                </p>
+
+                            {% endfor %}
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ================================================= -->
+        <!-- ATTENDANCE -->
+        <!-- ================================================= -->
+
+        <div class="tab-pane fade"
+             id="attendance"
+             role="tabpanel"
+             aria-labelledby="attendance-tab">
+
+            <!-- Attendance summary -->
+            <div class="row g-3 mb-4">
+
+                <div class="col-6 col-lg-3">
+                    <div class="card content-card h-100">
+                        <div class="card-body">
+
+                            <div class="small text-muted mb-1">
+                                Attendance rate
+                            </div>
+
+                            <div class="fs-3 fw-bold">
+                                {% if attendance_summary.percentage != None %}
+                                    {{ attendance_summary.percentage }}%
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </div>
+
+                            {% if attendance_summary.percentage != None %}
+                                <div class="progress mt-2" style="height:7px;">
+                                    <div class="progress-bar"
+                                         role="progressbar"
+                                         style="width:{{ attendance_summary.percentage }}%;"
+                                         aria-valuenow="{{ attendance_summary.percentage }}"
+                                         aria-valuemin="0"
+                                         aria-valuemax="100">
+                                    </div>
+                                </div>
+                            {% endif %}
+
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <div class="card content-card h-100">
+                        <div class="card-body">
+
+                            <div class="small text-muted mb-1">Present</div>
+
+                            <div class="fs-3 fw-bold text-success">
+                                {{ attendance_summary.present }}
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <div class="card content-card h-100">
+                        <div class="card-body">
+
+                            <div class="small text-muted mb-1">Absent</div>
+
+                            <div class="fs-3 fw-bold text-danger">
+                                {{ attendance_summary.absent }}
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <div class="card content-card h-100">
+                        <div class="card-body">
+
+                            <div class="small text-muted mb-1">Excused</div>
+
+                            <div class="fs-3 fw-bold text-info">
+                                {{ attendance_summary.excused }}
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Attendance records -->
+            <div class="card content-card">
+
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0">
+                        Lesson Attendance
+                    </h5>
+                </div>
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle mb-0">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Date</th>
+                                <th>Lesson</th>
+                                <th>Topic</th>
+                                <th>Status</th>
+                                <th>Remarks</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for record in attendance_records %}
+
+                                <tr>
+                                    <td class="ps-3">
+                                        {{ record.session.session_date|date:"d M Y" }}
+                                    </td>
+
+                                    <td>
+                                        {{ record.session.lesson_number }}
+                                    </td>
+
+                                    <td>
+                                        {{ record.session.topic|default:"—" }}
+                                    </td>
+
+                                    <td>
+                                        {% if record.status == "PRESENT" %}
+
+                                            <span class="badge bg-success-subtle text-success">
+                                                Present
+                                            </span>
+
+                                        {% elif record.status == "LATE" %}
+
+                                            <span class="badge bg-warning-subtle text-warning-emphasis">
+                                                Late
+                                            </span>
+
+                                        {% elif record.status == "ABSENT" %}
+
+                                            <span class="badge bg-danger-subtle text-danger">
+                                                Absent
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="badge bg-info-subtle text-info-emphasis">
+                                                Excused
+                                            </span>
+
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {{ record.remarks|default:"—" }}
+                                    </td>
+                                </tr>
+
+                            {% empty %}
+
+                                <tr>
+                                    <td colspan="5"
+                                        class="text-center text-muted py-5">
+
+                                        <i class="bi bi-calendar-x fs-3 d-block mb-2"></i>
+
+                                        No attendance has been recorded for this unit yet.
+
+                                    </td>
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+                    </table>
+
+                </div>
+
+                <div class="card-footer bg-white small text-muted">
+                    Only completed lessons count. Excused sessions are excluded
+                    from your attendance percentage.
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ================================================= -->
+        <!-- ASSESSMENTS AND GRADES -->
+        <!-- ================================================= -->
+
+        <div class="tab-pane fade"
+             id="assessments"
+             role="tabpanel"
+             aria-labelledby="assessments-tab">
+
+            <div class="row g-3">
+
+                <div class="col-12 col-lg-8">
+
+                    <div class="card content-card h-100">
+                        <div class="card-body p-4">
+
+                            <div class="d-flex align-items-start gap-3">
+
+                                <div class="rounded-3 bg-primary-subtle text-primary
+                                            d-flex align-items-center justify-content-center"
+                                     style="width:52px;height:52px;flex-shrink:0;">
+                                    <i class="bi bi-journal-text fs-4"></i>
+                                </div>
+
+                                <div>
+                                    <h5 class="fw-bold mb-1">
+                                        Assessments & Grades
+                                    </h5>
+
+                                    <p class="text-muted mb-0">
+                                        View your CATs, assignments and final examination
+                                        for this unit. Submit your work, check marking
+                                        feedback and monitor your overall academic result.
+                                    </p>
+                                </div>
+
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="row g-3">
+
+                                <div class="col-12 col-md-4">
+                                    <div class="border rounded-3 p-3 h-100">
+                                        <i class="bi bi-file-earmark-text text-primary fs-4"></i>
+                                        <div class="fw-semibold mt-2">Assessments</div>
+                                        <div class="small text-muted">
+                                            View published assessments and deadlines.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 col-md-4">
+                                    <div class="border rounded-3 p-3 h-100">
+                                        <i class="bi bi-cloud-upload text-primary fs-4"></i>
+                                        <div class="fw-semibold mt-2">Submissions</div>
+                                        <div class="small text-muted">
+                                            Submit your answers or required files.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 col-md-4">
+                                    <div class="border rounded-3 p-3 h-100">
+                                        <i class="bi bi-award text-primary fs-4"></i>
+                                        <div class="fw-semibold mt-2">Grades</div>
+                                        <div class="small text-muted">
+                                            View marks, feedback and your overall grade.
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <div class="mt-4">
+                                <a href="{% url 'academics:student_unit_assessments' enrollment.pk %}"
+                                   class="btn btn-primary">
+
+                                    <i class="bi bi-arrow-right-circle me-1"></i>
+                                    Open Assessments & Grades
+
+                                </a>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="col-12 col-lg-4">
+
+                    <div class="card content-card h-100">
+                        <div class="card-body p-4">
+
+                            <h6 class="fw-bold mb-3">
+                                Assessment Structure
+                            </h6>
+
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">CAT 1</span>
+                                <span class="fw-semibold">5 marks</span>
+                            </div>
+
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">CAT 2</span>
+                                <span class="fw-semibold">5 marks</span>
+                            </div>
+
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Assignment 1</span>
+                                <span class="fw-semibold">10 marks</span>
+                            </div>
+
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Assignment 2</span>
+                                <span class="fw-semibold">10 marks</span>
+                            </div>
+
+                            <div class="d-flex justify-content-between mb-3">
+                                <span class="text-muted">Final Examination</span>
+                                <span class="fw-semibold">70 marks</span>
+                            </div>
+
+                            <hr>
+
+                            <div class="d-flex justify-content-between">
+                                <span class="fw-bold">Total</span>
+                                <span class="fw-bold text-primary">100 marks</span>
+                            </div>
+
+                            <p class="small text-muted mt-3 mb-0">
+                                Missing assessments count as zero when the teacher
+                                records the marks. Your result remains provisional
+                                until all five assessment components have been marked.
+                            </p>
+
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const requestedTab = new URLSearchParams(window.location.search).get("tab");
+
+    const tabMap = {
+        attendance: "#attendance-tab",
+        assessments: "#assessments-tab",
+        overview: "#overview-tab"
+    };
+
+    const selector = tabMap[requestedTab];
+
+    if (selector) {
+        const tabElement = document.querySelector(selector);
+
+        if (tabElement && window.bootstrap) {
+            bootstrap.Tab.getOrCreateInstance(tabElement).show();
+        }
+    }
+});
+</script>
+{% endblock %}

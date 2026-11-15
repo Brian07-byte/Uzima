@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Finance Officer Registered | Uzima{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+
+                    <div class="text-center mb-4">
+                        <i class="bi bi-check-circle-fill text-success"
+                           style="font-size: 3rem;"></i>
+
+                        <h3 class="mt-3">Account Created Successfully</h3>
+
+                        <p class="text-muted">
+                            The Finance Officer account has been registered.
+                        </p>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>Assigned role:</strong> Finance Officer
+                        <br>
+                        <strong>Account status:</strong> Active
+                        <br>
+                        <strong>Password status:</strong> Must be changed
+                        on first login.
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Full Name
+                        </label>
+                        <input class="form-control"
+                               value="{{ registration.full_name }}"
+                               readonly>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Username
+                        </label>
+                        <input class="form-control"
+                               value="{{ registration.username }}"
+                               readonly>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">
+                            Temporary Password
+                        </label>
+
+                        <div class="input-group">
+                            <input id="temporaryPassword"
+                                   class="form-control"
+                                   value="{{ registration.temporary_password }}"
+                                   readonly>
+
+                            <button type="button"
+                                    class="btn btn-outline-primary"
+                                    onclick="copyPassword()">
+                                <i class="bi bi-clipboard"></i> Copy
+                            </button>
+                        </div>
+
+                        <small class="text-danger">
+                            Communicate this password securely. Do not leave
+                            this page open or share it publicly.
+                        </small>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{% url 'accounts:register_finance_officer' %}"
+                           class="btn btn-primary">
+                            Register Another
+                        </a>
+
+                        <a href="{% url 'finance:dashboard' %}"
+                           class="btn btn-outline-secondary">
+                            Finance Dashboard
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+function copyPassword() {
+    const password = document.getElementById("temporaryPassword");
+
+    navigator.clipboard.writeText(password.value).then(() => {
+        alert("Temporary password copied.");
+    }).catch(() => {
+        password.select();
+        document.execCommand("copy");
+        alert("Temporary password copied.");
+    });
+}
+</script>
+{% endblock %}

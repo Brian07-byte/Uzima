@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Unit Gradebook | Uzima SMS{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid px-0">
+
+    <div class="mb-4">
+
+        <a href="{% url 'academics:teacher_unit_assessments' offering.pk %}"
+           class="small text-decoration-none text-muted">
+            &larr; Back to Assessments
+        </a>
+
+        <div class="mt-3">
+            <h4 class="fw-bold mb-1">
+                Unit Gradebook
+            </h4>
+
+            <p class="text-muted mb-0">
+                {{ offering.course_unit.name }}
+                · {{ offering.course.name }}
+                · {{ offering.academic_year.name }}
+                · {{ offering.semester.name }}
+            </p>
+        </div>
+
+    </div>
+
+    <div class="card content-card mb-4">
+
+        <div class="card-body">
+
+            <h5 class="fw-bold mb-3">
+                Grading Scale
+            </h5>
+
+            <div class="d-flex flex-wrap gap-2">
+
+                <span class="badge bg-success-subtle text-success">
+                    A: 70–100
+                </span>
+
+                <span class="badge bg-primary-subtle text-primary">
+                    B: 60–69
+                </span>
+
+                <span class="badge bg-info-subtle text-info-emphasis">
+                    C: 50–59
+                </span>
+
+                <span class="badge bg-warning-subtle text-warning-emphasis">
+                    D: 40–49
+                </span>
+
+                <span class="badge bg-danger-subtle text-danger">
+                    F: Below 40
+                </span>
+
+            </div>
+
+            <p class="small text-muted mt-3 mb-0">
+                The final unit result is calculated out of 100 marks.
+                Missing work contributes zero. Results remain provisional
+                until all five assessment types have been marked.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="card content-card">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">
+                Student Results
+            </h5>
+        </div>
+
+        <div class="card-body p-0">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle mb-0">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">Admission Number</th>
+                            <th>Student</th>
+                            <th>Total Marks</th>
+                            <th>Percentage</th>
+                            <th>Grade</th>
+                            <th>Progress</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for row in grade_rows %}
+
+                            <tr>
+
+                                <td class="ps-3 fw-semibold">
+                                    {{ row.enrollment.student.admission_number }}
+                                </td>
+
+                                <td>
+                                    {{ row.enrollment.student.user.get_full_name|default:row.enrollment.student.user.username }}
+                                </td>
+
+                                <td class="fw-semibold">
+                                    {{ row.grade.total_marks }} / 100
+                                </td>
+
+                                <td>
+                                    {{ row.grade.percentage }}%
+                                </td>
+
+                                <td>
+                                    <span class="fw-bold">
+                                        {{ row.grade.grade }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    {{ row.grade.completed_count }}/5 marked
+                                </td>
+
+                                <td>
+
+                                    {% if row.grade.is_final %}
+                                        <span class="badge bg-success-subtle text-success">
+                                            Final
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-warning-subtle text-warning-emphasis">
+                                            Provisional
+                                        </span>
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% empty %}
+
+                            <tr>
+                                <td colspan="7"
+                                    class="text-center text-muted py-5">
+                                    No active students are enrolled in this unit.
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

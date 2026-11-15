@@ -1,0 +1,332 @@
+{% extends "public_base.html" %}
+
+{% block title %}
+    Login | Uzima School Management System
+{% endblock %}
+
+
+{% block public_extra_css %}
+<style>
+    .login-section {
+        min-height: 75vh;
+        display: flex;
+        align-items: center;
+        padding: 3.5rem 0;
+        background:
+            radial-gradient(circle at 10% 15%, rgba(23, 78, 166, .07), transparent 28%),
+            linear-gradient(180deg, #f7faff, #ffffff);
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 470px;
+        margin: 0 auto;
+        padding: 2.4rem;
+        background: #fff;
+        border: 1px solid #e8edf5;
+        border-radius: 1.1rem;
+        box-shadow: 0 18px 55px rgba(20, 45, 80, .09);
+    }
+
+    .login-brand-icon {
+        display: inline-flex;
+        width: 58px;
+        height: 58px;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        background: #174ea6;
+        border-radius: 1rem;
+        font-size: 1.65rem;
+        box-shadow: 0 8px 18px rgba(23, 78, 166, .2);
+    }
+
+    .login-title {
+        color: #172b4d;
+        font-weight: 850;
+        letter-spacing: -.025em;
+    }
+
+    .login-subtitle {
+        color: #65758b;
+        font-size: .92rem;
+    }
+
+    .login-card .form-label {
+        color: #34445a;
+        font-size: .88rem;
+        font-weight: 700;
+    }
+
+    .login-card .form-control {
+        min-height: 48px;
+        border-color: #dce4ef;
+        border-radius: .65rem;
+        box-shadow: none;
+    }
+
+    .login-card .form-control:focus {
+        border-color: #6d9fe7;
+        box-shadow: 0 0 0 .2rem rgba(23, 78, 166, .1);
+    }
+
+    .login-input-icon {
+        color: #7b8ba1;
+        background: #f8faff;
+        border-color: #dce4ef;
+    }
+
+    .password-toggle {
+        color: #65758b;
+        background: #f8faff;
+        border-color: #dce4ef;
+    }
+
+    .password-toggle:hover {
+        color: #174ea6;
+        background: #edf4ff;
+    }
+
+    .login-submit {
+        min-height: 49px;
+        color: #fff;
+        background: #174ea6;
+        border: 0;
+        border-radius: .65rem;
+        font-weight: 750;
+        transition: background .2s ease, transform .2s ease;
+    }
+
+    .login-submit:hover {
+        color: #fff;
+        background: #103b80;
+        transform: translateY(-1px);
+    }
+
+    .login-security-note {
+        padding: .85rem 1rem;
+        color: #65758b;
+        background: #f5f8fd;
+        border: 1px solid #e8edf5;
+        border-radius: .7rem;
+        font-size: .8rem;
+        line-height: 1.6;
+    }
+
+    @media (max-width: 575.98px) {
+        .login-section {
+            padding: 2rem 0;
+        }
+
+        .login-card {
+            padding: 1.6rem;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<section class="login-section">
+
+    <div class="container">
+
+        <div class="login-card">
+
+            <!-- BRAND -->
+            <div class="text-center mb-4">
+
+                <div class="login-brand-icon mb-3">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </div>
+
+                <h3 class="login-title mb-1">
+                    Welcome to Uzima
+                </h3>
+
+                <p class="login-subtitle mb-0">
+                    Sign in to access your school workspace.
+                </p>
+
+            </div>
+
+
+            <!-- LOGIN FORM ERRORS -->
+            {% if form.errors %}
+
+                <div class="alert alert-danger d-flex align-items-start gap-2" role="alert">
+
+                    <i class="bi bi-exclamation-circle-fill mt-1"></i>
+
+                    <div>
+                        <strong>Login unsuccessful.</strong>
+                        <div class="small">
+                            The username or password is incorrect.
+                            Please check your details and try again.
+                        </div>
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+
+            <!-- PERMISSION MESSAGE -->
+            {% if next and user.is_authenticated %}
+
+                <div class="alert alert-warning d-flex align-items-start gap-2" role="alert">
+
+                    <i class="bi bi-shield-exclamation mt-1"></i>
+
+                    <div class="small">
+                        Your account does not have permission to access
+                        the requested page.
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+
+            <!-- LOGIN FORM -->
+            <form method="post" action="{% url 'accounts:login' %}">
+
+                {% csrf_token %}
+
+                <!-- USERNAME -->
+                <div class="mb-3">
+
+                    <label for="loginUsername" class="form-label">
+                        Username
+                    </label>
+
+                    <div class="input-group">
+
+                        <span class="input-group-text login-input-icon">
+                            <i class="bi bi-person"></i>
+                        </span>
+
+                        <input
+                            type="text"
+                            name="username"
+                            id="loginUsername"
+                            class="form-control"
+                            placeholder="Enter your username"
+                            autocomplete="username"
+                            required
+                            autofocus
+                        >
+
+                    </div>
+
+                </div>
+
+
+                <!-- PASSWORD -->
+                <div class="mb-3">
+
+                    <label for="loginPassword" class="form-label">
+                        Password
+                    </label>
+
+                    <div class="input-group">
+
+                        <span class="input-group-text login-input-icon">
+                            <i class="bi bi-lock"></i>
+                        </span>
+
+                        <input
+                            type="password"
+                            name="password"
+                            id="loginPassword"
+                            class="form-control"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                        <button
+                            class="btn password-toggle"
+                            type="button"
+                            id="togglePassword"
+                            aria-label="Show password"
+                        >
+                            <i class="bi bi-eye" id="passwordToggleIcon"></i>
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <!-- NEXT URL -->
+                <input
+                    type="hidden"
+                    name="next"
+                    value="{{ next }}"
+                >
+
+
+                <!-- SUBMIT -->
+                <button
+                    type="submit"
+                    class="btn login-submit w-100 mt-2"
+                >
+                    <i class="bi bi-box-arrow-in-right me-2"></i>
+                    Sign In
+                </button>
+
+            </form>
+
+
+            <!-- SECURITY NOTE -->
+            <div class="login-security-note mt-4">
+
+                <i class="bi bi-shield-lock-fill text-primary me-1"></i>
+
+                Your account access is protected by role-based permissions.
+                Only use credentials issued to you by your institution.
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}
+
+
+{% block public_extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const passwordInput = document.getElementById("loginPassword");
+        const toggleButton = document.getElementById("togglePassword");
+        const toggleIcon = document.getElementById("passwordToggleIcon");
+
+        if (passwordInput && toggleButton && toggleIcon) {
+
+            toggleButton.addEventListener("click", function () {
+
+                const passwordIsHidden = passwordInput.type === "password";
+
+                passwordInput.type = passwordIsHidden ? "text" : "password";
+
+                toggleIcon.classList.toggle("bi-eye", !passwordIsHidden);
+                toggleIcon.classList.toggle("bi-eye-slash", passwordIsHidden);
+
+                toggleButton.setAttribute(
+                    "aria-label",
+                    passwordIsHidden ? "Hide password" : "Show password"
+                );
+
+            });
+
+        }
+
+    });
+</script>
+{% endblock %}

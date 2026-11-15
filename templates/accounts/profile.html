@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile | Uzima{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 py-0">
+
+    <!-- Header Toolbar -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">
+        <div>
+            <h2 class="h5 fw-bold text-dark mb-0">My Profile</h2>
+            <p class="text-muted small mb-0">Manage and view your personal account information.</p>
+        </div>
+        <span class="badge bg-light text-secondary border px-3 py-2 fw-medium">
+            Role: <span class="text-primary fw-semibold">{{ profile_user.get_role_display }}</span>
+        </span>
+    </div>
+
+    <div class="row g-3">
+
+        <!-- Left Profile Summary Card -->
+        <div class="col-lg-4 col-md-5">
+            <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
+                <div class="card-body p-4 text-center d-flex flex-column align-items-center">
+
+                    <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center mb-3 shadow-sm"
+                         style="width: 88px; height: 88px; font-size: 2.25rem;">
+                        <i class="bi bi-person-fill"></i>
+                    </div>
+
+                    <h4 class="h5 fw-bold text-dark mb-1">
+                        {{ profile_user.get_full_name|default:profile_user.username }}
+                    </h4>
+
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1.5 fw-semibold mb-3">
+                        {{ profile_user.get_role_display }}
+                    </span>
+
+                    <div class="w-100 border-top pt-3 text-start">
+                        <div class="text-uppercase text-muted fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: .05em;">
+                            Account Credentials
+                        </div>
+                        
+                        <div class="mb-2">
+                            <span class="text-muted small d-block">Username</span>
+                            <span class="fw-medium text-dark fs-7"><i class="bi bi-person me-1 text-secondary"></i> {{ profile_user.username }}</span>
+                        </div>
+
+                        <div class="mb-2">
+                            <span class="text-muted small d-block">Email Address</span>
+                            <span class="fw-medium text-dark fs-7"><i class="bi bi-envelope me-1 text-secondary"></i> {{ profile_user.email|default:"—" }}</span>
+                        </div>
+
+                        <div class="mb-2">
+                            <span class="text-muted small d-block">Phone Number</span>
+                            <span class="fw-medium text-dark fs-7"><i class="bi bi-telephone me-1 text-secondary"></i> {{ profile_user.phone_number|default:"—" }}</span>
+                        </div>
+
+                        <div>
+                            <span class="text-muted small d-block">Account Status</span>
+                            {% if profile_user.is_active %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1 fw-semibold fs-7 mt-1">
+                                    <i class="bi bi-check-circle-fill me-1"></i> Active
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1 fw-semibold fs-7 mt-1">
+                                    <i class="bi bi-x-circle-fill me-1"></i> Inactive
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Detailed Information Card -->
+        <div class="col-lg-8 col-md-7">
+            <div class="card border-0 shadow-sm rounded-3 bg-white h-100">
+                <div class="card-body p-4">
+
+                    {% if student_profile %}
+                        <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+                            <i class="bi bi-mortarboard fs-5 text-primary"></i>
+                            <h5 class="fw-bold text-dark fs-6 mb-0">Student Information</h5>
+                        </div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-sm-6">
+                                <label class="text-muted small d-block">Admission Number</label>
+                                <span class="fw-semibold text-dark fs-7">{{ student_profile.admission_number }}</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="text-muted small d-block">Admission Date</label>
+                                <span class="fw-medium text-dark fs-7">{{ student_profile.admission_date|date:"d M Y"|default:"—" }}</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="text-muted small d-block">Date of Birth</label>
+                                <span class="fw-medium text-dark fs-7">{{ student_profile.date_of_birth|date:"d M Y"|default:"—" }}</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="text-muted small d-block">Gender</label>
+                                <span class="fw-medium text-dark fs-7">{{ student_profile.get_gender_display|default:"—" }}</span>
+                            </div>
+                            <div class="col-12">
+                                <label class="text-muted small d-block">Residential Address</label>
+                                <span class="fw-medium text-dark fs-7">{{ student_profile.address|default:"—" }}</span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+                            <i class="bi bi-shield-check fs-5 text-primary"></i>
+                            <h5 class="fw-bold text-dark fs-6 mb-0">Guardian Information</h5>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label class="text-muted small d-block">Guardian Name</label>
+                                <span class="fw-semibold text-dark fs-7">{{ student_profile.guardian_name|default:"—" }}</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="text-muted small d-block">Guardian Phone</label>
+                                <span class="fw-medium text-dark fs-7">{{ student_profile.guardian_phone|default:"—" }}</span>
+                            </div>
+                        </div>
+
+                    {% elif teacher_profile %}
+                        <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+                            <i class="bi bi-person-badge fs-5 text-primary"></i>
+                            <h5 class="fw-bold text-dark fs-6 mb-0">Teacher Information</h5>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label class="text-muted small d-block">Employee Number</label>
+                                <span class="fw-semibold text-dark fs-7">{{ teacher_profile.employee_number }}</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="text-muted small d-block">Date Joined</label>
+                                <span class="fw-medium text-dark fs-7">{{ teacher_profile.date_joined|date:"d M Y" }}</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="text-muted small d-block">Qualification</label>
+                                <span class="fw-medium text-dark fs-7">{{ teacher_profile.qualification }}</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="text-muted small d-block">Specialization</label>
+                                <span class="fw-medium text-dark fs-7">{{ teacher_profile.specialization|default:"—" }}</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="text-muted small d-block">Employment Status</label>
+                                {% if teacher_profile.is_active %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1 fw-semibold fs-7 mt-1">
+                                        <i class="bi bi-check-circle-fill me-1"></i> Active
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1 fw-semibold fs-7 mt-1">
+                                        <i class="bi bi-x-circle-fill me-1"></i> Inactive
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                    {% else %}
+                        <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+                            <i class="bi bi-person-gear fs-5 text-primary"></i>
+                            <h5 class="fw-bold text-dark fs-6 mb-0">Administrative Account Information</h5>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label class="text-muted small d-block">First Name</label>
+                                <span class="fw-medium text-dark fs-7">{{ profile_user.first_name|default:"—" }}</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="text-muted small d-block">Last Name</label>
+                                <span class="fw-medium text-dark fs-7">{{ profile_user.last_name|default:"—" }}</span>
+                            </div>
+                            <div class="col-12 mt-3">
+                                {% if profile_user.role == "ADMIN" %}
+                                    <div class="alert alert-info border-0 bg-info-subtle text-info-emphasis rounded-3 p-3 mb-0 small">
+                                        <i class="bi bi-info-circle-fill me-1"></i> Administrator account privileges enabled. Personal and institutional account details are managed directly through system administration settings.
+                                    </div>
+                                {% elif profile_user.role == "FINANCE" %}
+                                    <div class="alert alert-info border-0 bg-info-subtle text-info-emphasis rounded-3 p-3 mb-0 small">
+                                        <i class="bi bi-info-circle-fill me-1"></i> Finance Officer account privileges enabled. Personal account configurations are managed directly through system administration settings.
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

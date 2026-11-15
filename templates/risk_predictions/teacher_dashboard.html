@@ -1,0 +1,413 @@
+
+{% extends "base.html" %}
+
+{% block title %}Student Risk - Uzima{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1">Student Risk Monitoring</h3>
+        <p class="text-muted mb-0">
+            Monitor academic progress and identify students who may need additional support.
+        </p>
+    </div>
+
+    {% if not teacher %}
+
+        <div class="alert alert-warning">
+            Your account does not have an active teacher profile.
+            Contact the administrator.
+        </div>
+
+    {% else %}
+
+        <!-- Summary cards -->
+        <div class="row g-3 mb-4">
+
+            <div class="col-6 col-md">
+                <div class="card content-card risk-stat h-100">
+                    <div class="card-body">
+                        <div class="small text-muted">Assigned units</div>
+                        <h3>{{ offerings|length }}</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-md">
+                <div class="card content-card risk-stat h-100">
+                    <div class="card-body">
+                        <div class="small text-muted">Students assessed</div>
+                        <h3>{{ summary.assessed_units }}</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-md">
+                <div class="card content-card risk-stat h-100">
+                    <div class="card-body">
+                        <div class="small text-muted">Low risk</div>
+                        <h3 class="risk-low">{{ summary.low }}</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-md">
+                <div class="card content-card risk-stat h-100">
+                    <div class="card-body">
+                        <div class="small text-muted">Medium risk</div>
+                        <h3 class="risk-medium">{{ summary.medium }}</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-md">
+                <div class="card content-card risk-stat h-100">
+                    <div class="card-body">
+                        <div class="small text-muted">High risk</div>
+                        <h3 class="risk-high">{{ summary.high }}</h3>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Risk distribution and assigned units -->
+        <div class="row g-3 mb-4">
+
+            <div class="col-12 col-lg-5">
+                <div class="card content-card h-100">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="fw-bold mb-0">Risk Distribution</h5>
+                    </div>
+
+                    <div class="card-body">
+                        {% if summary.total_units %}
+                            <div class="chart-container">
+                                <canvas id="teacherRiskChart"></canvas>
+                            </div>
+                        {% else %}
+                            <p class="text-muted text-center py-5 mb-0">
+                                No risk data is available yet.
+                            </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-7">
+                <div class="card content-card h-100">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="fw-bold mb-0">My Assigned Units</h5>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Unit</th>
+                                        <th>Course</th>
+                                        <th>Academic period</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    {% for offering in offerings %}
+                                        <tr>
+                                            <td>
+                                                <strong>{{ offering.course_unit.code }}</strong>
+                                                <div class="small text-muted">
+                                                    {{ offering.course_unit.name }}
+                                                </div>
+                                            </td>
+
+                                            <td>{{ offering.course.code }}</td>
+
+                                            <td>
+                                                {{ offering.academic_year.name }}
+                                                <div class="small text-muted">
+                                                    {{ offering.semester.name }}
+                                                </div>
+                                            </td>
+
+                                            <td>
+                                                <form method="post"
+                                                      action="{% url 'risk_predictions:generate_offering' offering.pk %}">
+                                                    {% csrf_token %}
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-primary">
+                                                        <i class="bi bi-arrow-repeat me-1"></i>
+                                                        Refresh
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    {% empty %}
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted py-4">
+                                                No active teaching assignments found.
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Students requiring monitoring -->
+        <div class="card content-card">
+            <div class="card-header bg-white py-3">
+                <h5 class="fw-bold mb-0">Students Requiring Monitoring</h5>
+                <p class="small text-muted mb-0">
+                    Latest prediction for each active student enrollment in your assigned units.
+                </p>
+            </div>
+
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Student</th>
+                                <th>Course unit</th>
+                                <th>Risk</th>
+                                <th>Exam readiness</th>
+                                <th>Recommendation</th>
+                                <th>Support action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for prediction in summary.predictions %}
+                                {% with readiness=prediction.exam_readiness %}
+                                    <tr>
+                                        <td>
+                                            <strong>
+                                                {{ prediction.unit_enrollment.student.user.get_full_name|default:prediction.unit_enrollment.student.user.username }}
+                                            </strong>
+                                            <div class="small text-muted">
+                                                {{ prediction.unit_enrollment.student.admission_number }}
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            {{ prediction.unit_enrollment.offering.course_unit.code }}
+                                            <div class="small text-muted">
+                                                {{ prediction.unit_enrollment.offering.course_unit.name }}
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            {% if prediction.risk_level == "HIGH" %}
+                                                <span class="badge text-bg-danger">High</span>
+                                            {% elif prediction.risk_level == "MEDIUM" %}
+                                                <span class="badge text-bg-warning">Medium</span>
+                                            {% elif prediction.risk_level == "LOW" %}
+                                                <span class="badge text-bg-success">Low</span>
+                                            {% else %}
+                                                <span class="badge text-bg-secondary">Insufficient data</span>
+                                            {% endif %}
+                                        </td>
+
+                                        <td>
+                                            {% if readiness.stage == "PRE_EXAM" %}
+                                                <div class="small text-muted">
+                                                    CA: {{ readiness.ca_marks|default:"0" }} / 30
+                                                </div>
+
+                                                <strong>
+                                                    Pass: {{ readiness.required_exam_marks|default:"—" }} / 70
+                                                </strong>
+
+                                                <div class="small text-success">
+                                                    Target: {{ readiness.recommended_exam_marks|default:"—" }} / 70
+                                                </div>
+
+                                                {% if readiness.pass_is_achievable %}
+                                                    <span class="badge text-bg-success mt-1">
+                                                        Pass achievable
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge text-bg-danger mt-1">
+                                                        Pass not achievable
+                                                    </span>
+                                                {% endif %}
+
+                                            {% elif readiness.stage == "FINAL" %}
+                                                <strong>{{ readiness.final_marks|default:"—" }} / 100</strong>
+                                                <div class="small">
+                                                    {% if readiness.has_passed %}
+                                                        <span class="text-success">Passed</span>
+                                                    {% else %}
+                                                        <span class="text-danger">Below pass mark</span>
+                                                    {% endif %}
+                                                </div>
+                                            {% else %}
+                                                <span class="small text-muted">
+                                                    Insufficient data
+                                                </span>
+                                            {% endif %}
+                                        </td>
+
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-secondary"
+                                                    type="button"
+                                                    data-bs-toggle="collapse"
+                                                    data-bs-target="#teacher-recommendation-{{ prediction.pk }}">
+                                                View recommendation
+                                            </button>
+
+                                            <div class="collapse mt-2"
+                                                 id="teacher-recommendation-{{ prediction.pk }}">
+                                                <div class="small" style="min-width:220px;">
+                                                    {{ prediction.recommendation|default:"No recommendation available." }}
+
+                                                    {% if prediction.contributing_factors %}
+                                                        <ul class="mt-2 mb-0">
+                                                            {% for factor in prediction.contributing_factors %}
+                                                                <li>{{ factor }}</li>
+                                                            {% endfor %}
+                                                        </ul>
+                                                    {% endif %}
+
+                                                    {% if readiness.message %}
+                                                        <hr>
+                                                        <strong>Exam readiness</strong>
+                                                        <p class="mb-0">{{ readiness.message }}</p>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary"
+                                                    type="button"
+                                                    data-bs-toggle="collapse"
+                                                    data-bs-target="#teacher-action-{{ prediction.pk }}">
+                                                Record action
+                                            </button>
+
+                                            <div class="collapse mt-2"
+                                                 id="teacher-action-{{ prediction.pk }}">
+                                                <form method="post"
+                                                      action="{% url 'risk_predictions:create_intervention' prediction.pk %}"
+                                                      class="border rounded p-3"
+                                                      style="min-width:250px;">
+                                                    {% csrf_token %}
+
+                                                    <label class="form-label small">Action</label>
+                                                    <select name="action"
+                                                            class="form-select form-select-sm mb-2"
+                                                            required>
+                                                        <option value="">Select action</option>
+                                                        <option value="CONTACTED">Student contacted</option>
+                                                        <option value="CONSULTATION">Academic consultation</option>
+                                                        <option value="EXTRA_ASSIGNMENT">Extra assignment</option>
+                                                        <option value="REFERRED">Academic support referral</option>
+                                                        <option value="FOLLOW_UP">Follow-up</option>
+                                                        <option value="OTHER">Other</option>
+                                                    </select>
+
+                                                    <label class="form-label small">Notes</label>
+                                                    <textarea name="notes"
+                                                              class="form-control form-control-sm mb-2"
+                                                              rows="2"
+                                                              placeholder="Describe the support provided"></textarea>
+
+                                                    <label class="form-label small">Follow-up date</label>
+                                                    <input type="date"
+                                                           name="follow_up_date"
+                                                           class="form-control form-control-sm mb-2">
+
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-primary w-100">
+                                                        Save intervention
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endwith %}
+                            {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-5">
+                                        No predictions have been generated for your assigned units yet.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <p class="small text-muted mt-3 mb-0">
+            Risk levels are intended to guide academic support. They are not guaranteed examination outcomes.
+            Use the recommendations and examination-readiness calculations to identify students who may need assistance.
+        </p>
+
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{{ summary.chart_values|json_script:"teacher-risk-values" }}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const canvas = document.getElementById("teacherRiskChart");
+    const valuesElement = document.getElementById("teacher-risk-values");
+
+    if (!canvas || !valuesElement || typeof Chart === "undefined") {
+        return;
+    }
+
+    const values = JSON.parse(valuesElement.textContent);
+
+    if (!values.some(value => Number(value) > 0)) {
+        return;
+    }
+
+    new Chart(canvas, {
+        type: "doughnut",
+        data: {
+            labels: [
+                "Low risk",
+                "Medium risk",
+                "High risk",
+                "Insufficient data",
+                "Not assessed"
+            ],
+            datasets: [{
+                data: values,
+                backgroundColor: [
+                    "#198754",
+                    "#ffc107",
+                    "#dc3545",
+                    "#6c757d",
+                    "#adb5bd"
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: "bottom"
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

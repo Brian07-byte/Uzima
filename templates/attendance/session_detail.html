@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Lesson | Uzima{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <a href="{% url 'teachers:unit_detail' session.offering_id %}?tab=attendance"
+               class="small text-decoration-none text-muted">
+                <i class="bi bi-arrow-left me-1"></i> Back to Unit Attendance
+            </a>
+            <h3 class="fw-bold mt-2 mb-1">Attendance Lesson</h3>
+            <p class="text-muted mb-0">
+                {{ session.offering.course_unit.name }} · Lesson {{ session.lesson_number }}
+            </p>
+        </div>
+        {% if can_edit %}
+            <a href="{% url 'attendance:mark' session.pk %}" class="btn btn-primary">
+                <i class="bi bi-pencil-square me-1"></i> Correct Attendance
+            </a>
+        {% endif %}
+    </div>
+
+    <div class="card content-card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-6 col-md-3">
+                    <div class="small text-muted">Date</div>
+                    <strong>{{ session.session_date|date:"d M Y" }}</strong>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="small text-muted">Lesson</div>
+                    <strong>{{ session.lesson_number }}</strong>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="small text-muted">Teacher</div>
+                    <strong>{{ session.teacher.user.get_full_name }}</strong>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="small text-muted">Status</div>
+                    <strong>{{ session.get_status_display }}</strong>
+                </div>
+                <div class="col-12">
+                    <div class="small text-muted">Topic</div>
+                    {{ session.topic|default:"Not specified" }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card content-card">
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">Recorded Attendance ({{ records|length }})</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Admission Number</th>
+                        <th>Student</th>
+                        <th>Status</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in records %}
+                        <tr>
+                            <td class="ps-3 fw-semibold">{{ record.unit_enrollment.student.admission_number }}</td>
+                            <td>{{ record.unit_enrollment.student.user.get_full_name }}</td>
+                            <td>
+                                {% if record.status == "PRESENT" %}
+                                    <span class="badge bg-success-subtle text-success">Present</span>
+                                {% elif record.status == "LATE" %}
+                                    <span class="badge bg-warning-subtle text-warning-emphasis">Late</span>
+                                {% elif record.status == "ABSENT" %}
+                                    <span class="badge bg-danger-subtle text-danger">Absent</span>
+                                {% else %}
+                                    <span class="badge bg-info-subtle text-info-emphasis">Excused</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ record.remarks|default:"—" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted py-4">No attendance records found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
