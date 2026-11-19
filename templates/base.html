@@ -405,6 +405,30 @@
                         <div class="sidebar-label">Institution management</div>
 
                         <a
+                            href="{% url 'school:dashboard' %}"
+                            class="sidebar-link {% if request.resolver_match.namespace == 'school' %}active{% endif %}"
+                        >
+                            <i class="bi bi-building-gear"></i>
+                            <span>School Management</span>
+                        </a>
+
+                        <a
+                            href="{% url 'school:course_list' %}"
+                            class="sidebar-link {% if request.resolver_match.namespace == 'school' and request.resolver_match.url_name == 'course_list' or request.resolver_match.url_name == 'course_create' or request.resolver_match.url_name == 'course_update' or request.resolver_match.url_name == 'course_delete' %}active{% endif %}"
+                        >
+                            <i class="bi bi-mortarboard"></i>
+                            <span>Manage Courses</span>
+                        </a>
+
+                        <a
+                            href="{% url 'school:course_unit_list' %}"
+                            class="sidebar-link {% if request.resolver_match.url_name == 'course_unit_list' or request.resolver_match.url_name == 'course_unit_create' or request.resolver_match.url_name == 'course_unit_update' or request.resolver_match.url_name == 'course_unit_delete' %}active{% endif %}"
+                        >
+                            <i class="bi bi-journal-bookmark"></i>
+                            <span>Manage Course Units</span>
+                        </a>
+
+                        <a
                             href="{% url 'accounts:register_finance_officer' %}"
                             class="sidebar-link {% if request.resolver_match.url_name == 'register_finance_officer' %}active{% endif %}"
                         >
@@ -432,17 +456,11 @@
                             href="{% url 'teachers:assignments' %}"
                             class="sidebar-link {% if request.resolver_match.namespace == 'teachers' and request.resolver_match.url_name == 'assignments' %}active{% endif %}"
                         >
-                            <i class="bi bi-journal-bookmark"></i>
+                            <i class="bi bi-journal-check"></i>
                             Teaching Assignments
                         </a>
 
-                        <a
-                            href="{% url 'teachers:units' %}"
-                            class="sidebar-link {% if request.resolver_match.namespace == 'teachers' and request.resolver_match.url_name == 'units' %}active{% endif %}"
-                        >
-                            <i class="bi bi-journals"></i>
-                            Course Unit Enrollment
-                        </a>
+                        
 
                         <div class="sidebar-label">Academic monitoring</div>
 

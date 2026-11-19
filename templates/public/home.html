@@ -1,3 +1,4 @@
+
 {% extends "public_base.html" %}
 
 {% block title %}
@@ -11,37 +12,26 @@
     .hero-section {
         position: relative;
         overflow: hidden;
-        padding: 6.2rem 0 5.8rem;
+        padding: 5rem 0;
         color: #fff;
         background:
             radial-gradient(circle at 85% 15%, rgba(112, 171, 255, .25), transparent 28%),
             linear-gradient(120deg, #102f67 0%, #174ea6 58%, #2868bd 100%);
     }
 
-    .hero-section::before,
-    .hero-section::after {
+    .hero-section::before {
         position: absolute;
         content: "";
-        border: 1px solid rgba(255, 255, 255, .12);
-        border-radius: 50%;
-        pointer-events: none;
-    }
-
-    .hero-section::before {
         width: 520px;
         height: 520px;
         right: -180px;
         top: -230px;
+        border: 1px solid rgba(255, 255, 255, .12);
+        border-radius: 50%;
         box-shadow:
             0 0 0 55px rgba(255, 255, 255, .025),
             0 0 0 110px rgba(255, 255, 255, .02);
-    }
-
-    .hero-section::after {
-        width: 250px;
-        height: 250px;
-        left: -160px;
-        bottom: -160px;
+        pointer-events: none;
     }
 
     .hero-content {
@@ -78,12 +68,12 @@
     .hero-copy {
         max-width: 680px;
         color: #e1ebfa;
-        font-size: 1.1rem;
-        line-height: 1.85;
+        font-size: 1.05rem;
+        line-height: 1.8;
     }
 
     .hero-primary-btn {
-        padding: .9rem 1.45rem;
+        padding: .85rem 1.4rem;
         color: var(--public-primary);
         background: #fff;
         border: 1px solid #fff;
@@ -97,7 +87,7 @@
     }
 
     .hero-secondary-btn {
-        padding: .9rem 1.45rem;
+        padding: .85rem 1.4rem;
         color: #fff;
         border: 1px solid rgba(255, 255, 255, .65);
         border-radius: .65rem;
@@ -145,7 +135,7 @@
         display: flex;
         align-items: center;
         gap: .8rem;
-        padding: .9rem 0;
+        padding: .85rem 0;
         border-bottom: 1px solid #f0f2f6;
     }
 
@@ -174,7 +164,7 @@
 
     .insight-value {
         color: #172b4d;
-        font-size: .92rem;
+        font-size: .9rem;
         font-weight: 750;
     }
 
@@ -187,7 +177,7 @@
     /* SHARED SECTIONS */
 
     .section-space {
-        padding: 5rem 0;
+        padding: 4rem 0;
     }
 
     .section-soft {
@@ -205,184 +195,20 @@
     .section-heading {
         margin: .65rem 0 1rem;
         color: var(--public-ink);
-        font-size: clamp(1.8rem, 3vw, 2.55rem);
+        font-size: clamp(1.8rem, 3vw, 2.45rem);
         font-weight: 850;
         letter-spacing: -.035em;
     }
 
     .section-copy {
         color: var(--public-muted);
-        line-height: 1.85;
+        line-height: 1.8;
     }
 
-    /* FEATURE CARDS */
-
-    .feature-card {
-        height: 100%;
-        padding: 1.65rem;
-        background: #fff;
-        border: 1px solid #e8edf4;
-        border-radius: 1rem;
-        box-shadow: 0 8px 28px rgba(20, 45, 80, .045);
-        transition: transform .2s ease, box-shadow .2s ease;
-    }
-
-    .feature-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 14px 32px rgba(20, 45, 80, .09);
-    }
-
-    .feature-icon {
-        display: inline-flex;
-        width: 52px;
-        height: 52px;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 1.2rem;
-        color: var(--public-primary);
-        background: #edf4ff;
-        border-radius: .85rem;
-        font-size: 1.45rem;
-    }
-
-    .feature-card h3 {
-        font-size: 1.08rem;
-        font-weight: 800;
-    }
-
-    .feature-card p {
-        margin: 0;
-        color: var(--public-muted);
-        line-height: 1.75;
-    }
-
-    /* EARLY WARNING SECTION */
-
-    .early-support-section {
-        position: relative;
-        overflow: hidden;
-        background: #102b50;
-        color: #fff;
-    }
-
-    .early-support-section .section-kicker {
-        color: #a9ceff;
-    }
-
-    .early-support-section .section-heading {
-        color: #fff;
-    }
-
-    .early-support-section .section-copy {
-        color: #c5d4e8;
-    }
-
-    .early-step {
-        display: flex;
-        align-items: flex-start;
-        gap: 1rem;
-        padding: 1.1rem 0;
-        border-bottom: 1px solid rgba(255, 255, 255, .13);
-    }
-
-    .early-step:last-child {
-        border-bottom: 0;
-    }
-
-    .early-step-number {
-        display: inline-flex;
-        width: 38px;
-        height: 38px;
-        flex: 0 0 38px;
-        align-items: center;
-        justify-content: center;
-        color: #102b50;
-        background: #a9ceff;
-        border-radius: .7rem;
-        font-weight: 850;
-    }
-
-    .early-step h3 {
-        font-size: 1rem;
-        font-weight: 750;
-    }
-
-    .early-step p {
-        margin: 0;
-        color: #c5d4e8;
-        font-size: .9rem;
-        line-height: 1.7;
-    }
-
-    .early-note {
-        padding: 1rem 1.1rem;
-        color: #dce9fa;
-        background: rgba(255, 255, 255, .07);
-        border: 1px solid rgba(255, 255, 255, .14);
-        border-radius: .8rem;
-        font-size: .82rem;
-        line-height: 1.7;
-    }
-
-    .signal-panel {
-        padding: 1.5rem;
-        color: #172b4d;
-        background: #fff;
-        border-radius: 1rem;
-        box-shadow: 0 18px 50px rgba(0, 0, 0, .15);
-    }
-
-    .signal-item {
-        padding: 1rem 0;
-        border-bottom: 1px solid #edf0f5;
-    }
-
-    .signal-item:last-child {
-        border-bottom: 0;
-    }
-
-    .signal-heading {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        margin-bottom: .5rem;
-        font-size: .87rem;
-        font-weight: 750;
-    }
-
-    .signal-track {
-        height: 8px;
-        overflow: hidden;
-        background: #edf1f6;
-        border-radius: 50rem;
-    }
-
-    .signal-fill {
-        height: 100%;
-        border-radius: 50rem;
-    }
-
-    .signal-fill-attendance {
-        width: 72%;
-        background: #3978d5;
-    }
-
-    .signal-fill-assessment {
-        width: 58%;
-        background: #18a477;
-    }
-
-    .signal-caption {
-        margin-top: .45rem;
-        color: #78869a;
-        font-size: .74rem;
-    }
-
-    /* ABOUT PANEL */
+    /* ABOUT */
 
     .about-panel {
-        padding: 2rem;
+        padding: 1.8rem;
         background: #fff;
         border: 1px solid #e8edf4;
         border-radius: 1rem;
@@ -400,53 +226,53 @@
         font-size: 1.1rem;
     }
 
-    /* WORKFLOW */
+    /* FEATURE CARDS */
 
-    .workflow-card {
+    .feature-card {
         height: 100%;
         padding: 1.5rem;
         background: #fff;
         border: 1px solid #e8edf4;
         border-radius: 1rem;
+        box-shadow: 0 8px 28px rgba(20, 45, 80, .045);
+        transition: transform .2s ease, box-shadow .2s ease;
     }
 
-    .workflow-number {
+    .feature-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 14px 32px rgba(20, 45, 80, .09);
+    }
+
+    .feature-icon {
         display: inline-flex;
-        width: 42px;
-        height: 42px;
+        width: 50px;
+        height: 50px;
         align-items: center;
         justify-content: center;
         margin-bottom: 1rem;
         color: var(--public-primary);
         background: #edf4ff;
-        border-radius: .8rem;
-        font-weight: 850;
+        border-radius: .85rem;
+        font-size: 1.4rem;
     }
 
-    .workflow-card h3 {
-        font-size: 1rem;
+    .feature-card h3 {
+        font-size: 1.05rem;
         font-weight: 800;
     }
 
-    .workflow-card p {
+    .feature-card p {
+        margin: 0;
         color: var(--public-muted);
-        font-size: .9rem;
         line-height: 1.7;
-        margin-bottom: 0;
+        font-size: .92rem;
     }
 
-    /* CTA */
-
-    .cta-section {
-        padding: 3.3rem;
-        color: #fff;
-        background: linear-gradient(115deg, #123d80, #1d5bb0);
-        border-radius: 1.2rem;
-    }
+    /* RESPONSIVE */
 
     @media (max-width: 991.98px) {
         .hero-section {
-            padding: 4.5rem 0;
+            padding: 4rem 0;
         }
 
         .hero-insight {
@@ -456,15 +282,11 @@
 
     @media (max-width: 767.98px) {
         .section-space {
-            padding: 3.5rem 0;
-        }
-
-        .cta-section {
-            padding: 2rem 1.4rem;
+            padding: 3rem 0;
         }
 
         .hero-title {
-            font-size: clamp(2.35rem, 10vw, 3.4rem);
+            font-size: clamp(2.3rem, 10vw, 3.3rem);
         }
     }
 </style>
@@ -474,6 +296,7 @@
 {% block content %}
 
 <!-- HERO SECTION -->
+
 <section class="hero-section">
 
     <div class="container hero-content">
@@ -489,14 +312,13 @@
 
                 <h1 class="hero-title">
                     Better school management.
-                    <span>Earlier student support.</span>
+                    <span>Better academic experiences.</span>
                 </h1>
 
                 <p class="hero-copy">
                     Uzima brings academic administration, student records,
-                    attendance, assessments and financial workflows together.
-                    It also uses student learning activity to support earlier
-                    identification of possible academic difficulties.
+                    attendance, assessments and financial management together
+                    in one organised platform.
                 </p>
 
                 <div class="d-flex flex-wrap gap-3 mt-4">
@@ -522,14 +344,15 @@
 
             <div class="col-lg-5">
 
-                <!-- ILLUSTRATIVE INSIGHT PANEL -->
                 <div class="hero-insight">
 
                     <div class="insight-header">
 
                         <div>
                             <div class="fw-bold">Student progress insights</div>
-                            <div class="small text-muted">An early-support approach</div>
+                            <div class="small text-muted">
+                                Connected academic information
+                            </div>
                         </div>
 
                         <span class="insight-status">
@@ -542,12 +365,29 @@
                     <div class="insight-row">
 
                         <div class="insight-icon">
+                            <i class="bi bi-people"></i>
+                        </div>
+
+                        <div>
+                            <div class="insight-label">Student records</div>
+                            <div class="insight-value">
+                                Organised student information
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="insight-row">
+
+                        <div class="insight-icon">
                             <i class="bi bi-calendar2-check"></i>
                         </div>
 
                         <div>
-                            <div class="insight-label">Attendance patterns</div>
-                            <div class="insight-value">Track participation over time</div>
+                            <div class="insight-label">Attendance</div>
+                            <div class="insight-value">
+                                Monitor learning participation
+                            </div>
                         </div>
 
                     </div>
@@ -559,8 +399,10 @@
                         </div>
 
                         <div>
-                            <div class="insight-label">Assessment performance</div>
-                            <div class="insight-value">Follow progress across assessments</div>
+                            <div class="insight-label">Assessments</div>
+                            <div class="insight-value">
+                                Follow academic performance
+                            </div>
                         </div>
 
                     </div>
@@ -568,32 +410,20 @@
                     <div class="insight-row">
 
                         <div class="insight-icon">
-                            <i class="bi bi-graph-up-arrow"></i>
+                            <i class="bi bi-cash-coin"></i>
                         </div>
 
                         <div>
-                            <div class="insight-label">Machine-learning analysis</div>
-                            <div class="insight-value">Identify possible risk patterns</div>
-                        </div>
-
-                    </div>
-
-                    <div class="insight-row">
-
-                        <div class="insight-icon">
-                            <i class="bi bi-person-raised-hand"></i>
-                        </div>
-
-                        <div>
-                            <div class="insight-label">Earlier intervention</div>
-                            <div class="insight-value">Support students before failure</div>
+                            <div class="insight-label">Finance</div>
+                            <div class="insight-value">
+                                Manage student fee accounts
+                            </div>
                         </div>
 
                     </div>
 
                     <p class="insight-note mt-3 mb-0">
-                        Illustrative platform capabilities, not live student
-                        statistics or a real prediction.
+                        A unified view of essential school activities.
                     </p>
 
                 </div>
@@ -608,6 +438,7 @@
 
 
 <!-- ABOUT SECTION -->
+
 <section class="section-space" id="about">
 
     <div class="container">
@@ -619,12 +450,12 @@
                 <span class="section-kicker">About Uzima</span>
 
                 <h2 class="section-heading">
-                    One connected workspace for the academic journey.
+                    One connected workspace for school management.
                 </h2>
 
-                <p class="section-copy mb-4">
-                    Uzima School Management System is designed to connect
-                    essential school operations in one organised platform.
+                <p class="section-copy mb-3">
+                    Uzima School Management System connects essential
+                    academic and administrative operations in one platform.
                     It brings together student information, course units,
                     teaching activities, attendance, assessments and
                     financial records.
@@ -643,7 +474,7 @@
                 <div class="about-panel">
 
                     <h3 class="h5 fw-bold mb-4">
-                        Built around connected information
+                        What makes Uzima useful?
                     </h3>
 
                     <div class="d-grid gap-4">
@@ -675,20 +506,8 @@
                             <div>
                                 <strong>Role-based access</strong>
                                 <p class="section-copy mb-0">
-                                    Give each user the appropriate workspace
+                                    Give each user an appropriate workspace
                                     for their school responsibilities.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="about-point">
-                            <i class="bi bi-check-circle-fill"></i>
-                            <div>
-                                <strong>Academic early-warning support</strong>
-                                <p class="section-copy mb-0">
-                                    Use attendance and assessment trends
-                                    to help identify students who may need
-                                    additional academic support.
                                 </p>
                             </div>
                         </div>
@@ -707,16 +526,17 @@
 
 
 <!-- PLATFORM FEATURES -->
+
 <section class="section-space section-soft" id="platform">
 
     <div class="container">
 
-        <div class="text-center mx-auto mb-5" style="max-width: 720px;">
+        <div class="text-center mx-auto mb-5" style="max-width: 700px;">
 
             <span class="section-kicker">The platform</span>
 
             <h2 class="section-heading">
-                Essential school workflows, connected.
+                Everything essential, in one place.
             </h2>
 
             <p class="section-copy mb-0">
@@ -804,330 +624,6 @@
                         monitoring and informed decisions.
                     </p>
                 </article>
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-<!-- MACHINE LEARNING EARLY SUPPORT -->
-<section class="section-space early-support-section" id="early-support">
-
-    <div class="container">
-
-        <div class="row align-items-center g-5">
-
-            <div class="col-lg-6">
-
-                <span class="section-kicker">Beyond record keeping</span>
-
-                <h2 class="section-heading">
-                    Identify academic warning signs before failure happens.
-                </h2>
-
-                <p class="section-copy mb-4">
-                    Uzima is designed to use machine learning to analyse
-                    student attendance and assessment activity over time.
-                    The aim is to identify patterns that may indicate
-                    academic difficulty while there is still an opportunity
-                    for support and intervention.
-                </p>
-
-                <div class="early-step">
-
-                    <span class="early-step-number">01</span>
-
-                    <div>
-                        <h3>Capture learning activity</h3>
-                        <p>
-                            Record attendance and assessment results
-                            for each student's enrolled course units.
-                        </p>
-                    </div>
-
-                </div>
-
-                <div class="early-step">
-
-                    <span class="early-step-number">02</span>
-
-                    <div>
-                        <h3>Analyse performance patterns</h3>
-                        <p>
-                            Examine attendance and assessment trends
-                            rather than relying on a single result.
-                        </p>
-                    </div>
-
-                </div>
-
-                <div class="early-step">
-
-                    <span class="early-step-number">03</span>
-
-                    <div>
-                        <h3>Highlight possible academic risk</h3>
-                        <p>
-                            Provide risk indicators to help authorised
-                            staff identify students who may need attention.
-                        </p>
-                    </div>
-
-                </div>
-
-                <div class="early-step">
-
-                    <span class="early-step-number">04</span>
-
-                    <div>
-                        <h3>Support timely intervention</h3>
-                        <p>
-                            Give teachers and administrators an opportunity
-                            to review the situation and provide support.
-                        </p>
-                    </div>
-
-                </div>
-
-                <div class="early-note mt-4">
-                    Machine-learning outputs are intended to support
-                    professional judgement. They are not final decisions
-                    about a student's ability or future performance.
-                    Prediction quality depends on the availability and
-                    quality of recorded data and model validation.
-                </div>
-
-            </div>
-
-            <div class="col-lg-6">
-
-                <!-- ILLUSTRATIVE DATA SIGNALS -->
-                <div class="signal-panel">
-
-                    <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
-
-                        <div>
-                            <div class="fw-bold">Academic activity signals</div>
-                            <div class="small text-muted">
-                                How the system can use student records
-                            </div>
-                        </div>
-
-                        <span class="badge text-bg-primary">
-                            ML-supported
-                        </span>
-
-                    </div>
-
-                    <div class="signal-item">
-
-                        <div class="signal-heading">
-                            <span>
-                                <i class="bi bi-calendar-check text-primary me-2"></i>
-                                Attendance history
-                            </span>
-                            <span class="text-muted">Input</span>
-                        </div>
-
-                        <div class="signal-track">
-                            <div class="signal-fill signal-fill-attendance"></div>
-                        </div>
-
-                        <div class="signal-caption">
-                            Attendance records can reveal changes in
-                            participation over time.
-                        </div>
-
-                    </div>
-
-                    <div class="signal-item">
-
-                        <div class="signal-heading">
-                            <span>
-                                <i class="bi bi-journal-check text-success me-2"></i>
-                                Assessment history
-                            </span>
-                            <span class="text-muted">Input</span>
-                        </div>
-
-                        <div class="signal-track">
-                            <div class="signal-fill signal-fill-assessment"></div>
-                        </div>
-
-                        <div class="signal-caption">
-                            Assessment results can reveal changes in
-                            academic performance.
-                        </div>
-
-                    </div>
-
-                    <div class="signal-item">
-
-                        <div class="signal-heading">
-                            <span>
-                                <i class="bi bi-cpu text-primary me-2"></i>
-                                Risk analysis
-                            </span>
-                            <span class="text-muted">Analysis</span>
-                        </div>
-
-                        <p class="small text-muted mb-0">
-                            A validated model can combine available
-                            attendance and assessment features to estimate
-                            possible academic risk.
-                        </p>
-
-                    </div>
-
-                    <div class="signal-item">
-
-                        <div class="signal-heading">
-                            <span>
-                                <i class="bi bi-person-check text-success me-2"></i>
-                                Academic intervention
-                            </span>
-                            <span class="text-muted">Action</span>
-                        </div>
-
-                        <p class="small text-muted mb-0">
-                            Teachers and authorised staff review the
-                            indicators and decide what support is appropriate.
-                        </p>
-
-                    </div>
-
-                    <p class="small text-muted mt-3 mb-0">
-                        Illustrative explanation only. No real student
-                        records, live predictions or measured percentages
-                        are displayed here.
-                    </p>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-<!-- HOW THE PLATFORM WORKS -->
-<section class="section-space section-soft">
-
-    <div class="container">
-
-        <div class="text-center mx-auto mb-5" style="max-width: 720px;">
-
-            <span class="section-kicker">A connected process</span>
-
-            <h2 class="section-heading">
-                From student records to informed action.
-            </h2>
-
-            <p class="section-copy mb-0">
-                Uzima connects everyday school activities so that
-                information recorded in one area can support the
-                wider academic and administrative workflow.
-            </p>
-
-        </div>
-
-        <div class="row g-4">
-
-            <div class="col-md-6 col-lg-3">
-                <article class="workflow-card">
-                    <span class="workflow-number">01</span>
-                    <h3>Manage student records</h3>
-                    <p>
-                        Register students, maintain profiles and
-                        organise course enrolments.
-                    </p>
-                </article>
-            </div>
-
-            <div class="col-md-6 col-lg-3">
-                <article class="workflow-card">
-                    <span class="workflow-number">02</span>
-                    <h3>Record academic activity</h3>
-                    <p>
-                        Capture attendance, assessments and teaching
-                        activities at course-unit level.
-                    </p>
-                </article>
-            </div>
-
-            <div class="col-md-6 col-lg-3">
-                <article class="workflow-card">
-                    <span class="workflow-number">03</span>
-                    <h3>Review performance</h3>
-                    <p>
-                        Follow academic progress and use available
-                        data to identify potential concerns.
-                    </p>
-                </article>
-            </div>
-
-            <div class="col-md-6 col-lg-3">
-                <article class="workflow-card">
-                    <span class="workflow-number">04</span>
-                    <h3>Take informed action</h3>
-                    <p>
-                        Support academic decisions, student follow-up
-                        and institutional reporting.
-                    </p>
-                </article>
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-<!-- LOGIN CALL TO ACTION -->
-<section class="section-space">
-
-    <div class="container">
-
-        <div class="cta-section">
-
-            <div class="row align-items-center g-4">
-
-                <div class="col-lg-8">
-
-                    <span class="text-uppercase small fw-bold opacity-75">
-                        Uzima portal
-                    </span>
-
-                    <h2 class="h2 fw-bold mt-2 mb-2">
-                        Your school workspace starts here.
-                    </h2>
-
-                    <p class="mb-0 opacity-75">
-                        Sign in to access the tools and information
-                        available to your account.
-                    </p>
-
-                </div>
-
-                <div class="col-lg-4 text-lg-end">
-
-                    <a
-                        href="{% url 'accounts:login' %}"
-                        class="btn btn-light btn-lg fw-bold px-4"
-                    >
-                        Login to Uzima
-                        <i class="bi bi-arrow-right ms-2"></i>
-                    </a>
-
-                </div>
-
             </div>
 
         </div>

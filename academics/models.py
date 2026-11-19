@@ -1,3 +1,4 @@
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
@@ -44,6 +45,15 @@ class Assessment(models.Model):
 
     is_published = models.BooleanField(default=False)
 
+    # Records the first time this assessment was published.
+    # Existing assessments remain NULL because their original
+    # publication timestamps cannot be reconstructed reliably.
+    published_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+    )
+
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -68,10 +78,10 @@ class Assessment(models.Model):
 
     @property
     def is_assignment(self):
-        return self.assessment_type in {
+        return self.assessment_type in (
             self.Type.ASSIGNMENT_1,
             self.Type.ASSIGNMENT_2,
-        }
+        )
 
     def __str__(self):
         return (
@@ -81,7 +91,7 @@ class Assessment(models.Model):
 
 
 class AssessmentSubmission(models.Model):
-    """One student's response and awarded mark for one assessment."""
+    """A student's submission for one assessment."""
 
     assessment = models.ForeignKey(
         Assessment,
@@ -135,7 +145,7 @@ class AssessmentSubmission(models.Model):
 
     class Meta:
         ordering = [
-            "unit_enrollment__student__admission_number"
+            "unit_enrollment__student__admission_number",
         ]
         constraints = [
             models.UniqueConstraint(
@@ -147,32 +157,27 @@ class AssessmentSubmission(models.Model):
     def clean(self):
         super().clean()
 
-        errors = {}
+        if (
+            self.assessment_id
+            and self.unit_enrollment_id
+            and self.assessment.offering_id
+            != self.unit_enrollment.offering_id
+        ):
+            raise ValidationError(
+                "This assessment does not belong to the student's unit."
+            )
 
-        # The student must belong to the assessment's unit.
-        if self.assessment_id and self.unit_enrollment_id:
-            if (
-                self.assessment.offering_id
-                != self.unit_enrollment.offering_id
-            ):
-                errors["unit_enrollment"] = (
-                    "The student must be enrolled in this assessment's unit."
+        if (
+            self.marks is not None
+            and self.assessment_id
+            and self.marks > self.assessment.max_marks
+        ):
+            raise ValidationError({
+                "marks": (
+                    f"Marks cannot exceed "
+                    f"{self.assessment.max_marks}."
                 )
-
-        # Awarded marks cannot exceed the fixed assessment maximum.
-        if self.marks is not None and self.assessment_id:
-            if self.marks > self.assessment.max_marks:
-                errors["marks"] = (
-                    f"Marks cannot exceed {self.assessment.max_marks}."
-                )
-
-        # Do not validate marked_by here.
-        # It is assigned server-side by mark_submission().
-        # AssessmentMarkForm does not contain marked_by, so validating
-        # it here causes Django's ModelForm validation to raise a ValueError.
-
-        if errors:
-            raise ValidationError(errors)
+            })
 
     def save(self, *args, **kwargs):
         self.full_clean()
@@ -180,6 +185,6 @@ class AssessmentSubmission(models.Model):
 
     def __str__(self):
         return (
-            f"{self.unit_enrollment.student.admission_number} - "
-            f"{self.assessment.get_assessment_type_display()}"
+            f"{self.unit_enrollment.student} - "
+            f"{self.assessment}"
         )

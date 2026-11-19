@@ -1,3 +1,4 @@
+
 from django.db import transaction
 
 from students.models import UnitEnrollment
@@ -7,7 +8,6 @@ from risk_predictions.models import (
     RiskPrediction,
 )
 from risk_predictions.services.feature_extraction import (
-    CA_ASSESSMENT_TYPES,
     extract_unit_features,
 )
 
@@ -15,6 +15,7 @@ from risk_predictions.services.feature_extraction import (
 PASS_MARK = 40
 ATTENDANCE_REQUIREMENT = 75
 RECOMMENDED_TARGET_MARK = 50
+
 CA_MAXIMUM_MARKS = 30
 EXAM_MAXIMUM_MARKS = 70
 
@@ -22,19 +23,128 @@ MINIMUM_MARKED_CA_COMPONENTS = 2
 MINIMUM_ATTENDANCE_RECORDS = 3
 
 
+def _adapt_features_for_baseline(features):
+    """
+    Adapt the current feature extractor's structure to the
+    baseline risk engine's academic and attendance structure.
+
+    The extractor deliberately excludes examination marks.
+    Therefore, this adapter must never introduce exam marks.
+    """
+
+    attendance_features = features.get("attendance", {})
+    coursework_features = features.get("coursework", {})
+
+    components = coursework_features.get("components", {})
+    status_counts = coursework_features.get("status_counts", {})
+
+    marked_count = coursework_features.get(
+        "coursework_marked_count",
+        0,
+    )
+
+    earned_marks = coursework_features.get(
+        "coursework_earned_marks",
+        0,
+    )
+
+    marked_maximum = sum(
+        float(component.get("maximum") or 0)
+        for component in components.values()
+        if component.get("status") == "MARKED"
+    )
+
+    ca_performance_percentage = (
+        (float(earned_marks) / marked_maximum) * 100
+        if marked_maximum
+        else 0
+    )
+
+    coursework_completion = (
+        (marked_count / 4) * 100
+    )
+
+    attendance_trend_value = float(
+        attendance_features.get("attendance_trend", 0) or 0
+    )
+
+    if attendance_trend_value < 0:
+        attendance_trend = "DECLINING"
+    elif attendance_trend_value > 0:
+        attendance_trend = "IMPROVING"
+    else:
+        attendance_trend = "STABLE"
+
+    academics = {
+        "ca_marks_earned": float(earned_marks),
+        "ca_maximum": CA_MAXIMUM_MARKS,
+        "ca_marked_count": marked_count,
+        "ca_performance_percentage": round(
+            ca_performance_percentage,
+            2,
+        ),
+        "ca_completion_percentage": round(
+            coursework_completion,
+            2,
+        ),
+        "missed_count": coursework_features.get(
+            "coursework_missed_count",
+            0,
+        ),
+        "awaiting_mark_count": status_counts.get(
+            "SUBMITTED_AWAITING_MARK",
+            0,
+        ),
+        "exam_marks": None,
+        "final_marks": None,
+        "is_final_result": False,
+    }
+
+    attendance = {
+        "eligible_attendance_count": (
+    attendance_features.get("present_count", 0)
+    + attendance_features.get("late_count", 0)
+    + attendance_features.get("absent_count", 0)
+),
+        "eligible_attendance_count": attendance_features.get(
+            "eligible_lessons",
+            0,
+        ),
+        "recorded_attendance_count": attendance_features.get(
+            "recorded_lessons",
+            0,
+        ),
+        "consecutive_absences": attendance_features.get(
+            "consecutive_absences",
+            0,
+        ),
+        "attendance_trend": attendance_trend,
+    }
+
+    return {
+        "attendance": attendance,
+        "academics": academics,
+    }
+
+
 def calculate_exam_readiness(academics):
     """
     Calculate what the student needs in the examination.
 
-    The calculation uses marks actually awarded. Missing or unmarked
-    assessments are not silently converted to zero.
+    Only coursework marks are used before the examination.
+    Missing or unmarked coursework is not silently converted
+    into an awarded mark.
     """
 
-    ca_marks = float(academics.get("ca_marks_earned") or 0)
+    ca_marks = float(
+        academics.get("ca_marks_earned") or 0
+    )
+
     exam_marks = academics.get("exam_marks")
     is_final = academics.get("is_final_result", False)
 
     required_to_pass = max(0, PASS_MARK - ca_marks)
+
     required_for_target = max(
         0,
         RECOMMENDED_TARGET_MARK - ca_marks,
@@ -126,8 +236,7 @@ def calculate_exam_readiness(academics):
         "pass_is_achievable": pass_is_achievable,
         "target_is_achievable": target_is_achievable,
         "calculation_is_provisional": (
-            academics.get("ca_marked_count", 0)
-            < len(CA_ASSESSMENT_TYPES)
+            academics.get("ca_marked_count", 0) < 4
         ),
         "message": f"{pass_message} {target_message}",
     }
@@ -135,9 +244,8 @@ def calculate_exam_readiness(academics):
 
 def get_academic_risk_score(percentage):
     """
-    Return transparent risk points for continuous assessment performance.
-
-    This is a rule-based score, not a failure probability.
+    Return transparent risk points for continuous assessment
+    performance. This is not a failure probability.
     """
 
     if percentage < 40:
@@ -159,8 +267,8 @@ def assess_baseline_risk(features):
     """
     Assess academic warning indicators using transparent rules.
 
-    The result is a risk score from 0 to 100. It must not be
-    interpreted or displayed as a probability of failure.
+    The result is a rule-based score from 0 to 100.
+    It must not be interpreted as a probability of failure.
     """
 
     attendance = features["attendance"]
@@ -173,6 +281,7 @@ def assess_baseline_risk(features):
     score = 0
 
     marked_ca_count = academics.get("ca_marked_count", 0)
+
     attendance_count = attendance.get(
         "eligible_attendance_count",
         0,
@@ -212,7 +321,6 @@ def assess_baseline_risk(features):
             "exam_readiness": exam_readiness,
         }
 
-    # Continuous assessment performance.
     ca_performance = academics.get(
         "ca_performance_percentage"
     )
@@ -236,7 +344,6 @@ def assess_baseline_risk(features):
                 "questions before the examination."
             )
 
-    # Attendance requirement.
     attendance_percentage = attendance.get(
         "attendance_percentage"
     )
@@ -277,7 +384,6 @@ def assess_baseline_risk(features):
             "remaining lessons."
         )
 
-    # Consecutive absences.
     consecutive_absences = attendance.get(
         "consecutive_absences",
         0,
@@ -307,7 +413,6 @@ def assess_baseline_risk(features):
             "Avoid further absences and catch up on missed topics."
         )
 
-    # Recent attendance trend.
     attendance_trend = attendance.get("attendance_trend")
 
     if attendance_trend == "DECLINING":
@@ -322,7 +427,6 @@ def assess_baseline_risk(features):
             "next lessons closely."
         )
 
-    # Missed assessments.
     missed_count = academics.get("missed_count", 0)
 
     if missed_count:
@@ -339,7 +443,6 @@ def assess_baseline_risk(features):
             "options and complete any permitted outstanding work."
         )
 
-    # Assessments awaiting marking.
     awaiting_mark_count = academics.get(
         "awaiting_mark_count",
         0,
@@ -356,7 +459,6 @@ def assess_baseline_risk(features):
             "progress can be assessed using complete marks."
         )
 
-    # A low CA completion level is a data-quality warning.
     ca_completion = academics.get(
         "ca_completion_percentage"
     )
@@ -372,10 +474,8 @@ def assess_baseline_risk(features):
 
     if score >= 60:
         risk_level = RiskPrediction.RiskLevel.HIGH
-
     elif score >= 30:
         risk_level = RiskPrediction.RiskLevel.MEDIUM
-
     else:
         risk_level = RiskPrediction.RiskLevel.LOW
 
@@ -391,26 +491,13 @@ def assess_baseline_risk(features):
             "consistently and prepare early for the examination."
         )
 
-    if exam_readiness["stage"] == "PRE_EXAM":
-        if not exam_readiness["pass_is_achievable"]:
-            recommendations.append(
-                "The current continuous assessment marks leave "
-                "an examination requirement above the available "
-                "70 marks. Contact the academic office to review "
-                "the recorded marks and applicable academic policies."
-            )
-        else:
-            recommendations.append(
-                exam_readiness["message"]
-            )
-
-    recommendation = " ".join(recommendations)
+    recommendations.append(exam_readiness["message"])
 
     return {
         "risk_level": risk_level,
         "risk_score": score,
         "contributing_factors": factors,
-        "recommendation": recommendation,
+        "recommendation": " ".join(recommendations),
         "exam_readiness": exam_readiness,
     }
 
@@ -430,7 +517,7 @@ def get_baseline_model_version():
                 "The risk score is not a calibrated probability "
                 "of failure."
             ),
-            "is_active": True,
+            "status": PredictionModelVersion.Status.ACTIVE,
         },
     )
 
@@ -440,10 +527,10 @@ def get_baseline_model_version():
 @transaction.atomic
 def generate_unit_risk_prediction(unit_enrollment):
     """
-    Generate a current prediction for one student in one unit.
+    Generate a current baseline prediction for one student-unit.
 
-    An unchanged snapshot does not create a duplicate history record.
-    A changed snapshot creates a new prediction for audit history.
+    An unchanged feature snapshot does not create a duplicate
+    prediction history record.
     """
 
     unit_enrollment = (
@@ -454,11 +541,16 @@ def generate_unit_risk_prediction(unit_enrollment):
         .get(pk=unit_enrollment.pk)
     )
 
-    features = extract_unit_features(unit_enrollment)
-    assessment = assess_baseline_risk(features)
+    extracted_features = extract_unit_features(unit_enrollment)
+
+    baseline_features = _adapt_features_for_baseline(
+        extracted_features
+    )
+
+    assessment = assess_baseline_risk(baseline_features)
 
     feature_snapshot = {
-        **features,
+        **extracted_features,
         "risk_score": assessment["risk_score"],
         "attendance_requirement": ATTENDANCE_REQUIREMENT,
         "pass_mark": PASS_MARK,
@@ -506,8 +598,8 @@ def generate_unit_risk_prediction(unit_enrollment):
 @transaction.atomic
 def generate_offering_risk_predictions(offering):
     """
-    Generate current predictions for active student enrollments
-    in one course-unit offering.
+    Generate current baseline predictions for active student
+    enrollments in one course-unit offering.
     """
 
     enrollments = UnitEnrollment.objects.filter(

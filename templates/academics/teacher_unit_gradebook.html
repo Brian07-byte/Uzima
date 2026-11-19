@@ -14,9 +14,8 @@
         </a>
 
         <div class="mt-3">
-            <h4 class="fw-bold mb-1">
-                Unit Gradebook
-            </h4>
+
+            <h4 class="fw-bold mb-1">Unit Gradebook</h4>
 
             <p class="text-muted mb-0">
                 {{ offering.course_unit.name }}
@@ -24,6 +23,7 @@
                 · {{ offering.academic_year.name }}
                 · {{ offering.semester.name }}
             </p>
+
         </div>
 
     </div>
@@ -32,9 +32,7 @@
 
         <div class="card-body">
 
-            <h5 class="fw-bold mb-3">
-                Grading Scale
-            </h5>
+            <h5 class="fw-bold mb-3">Grading Scale</h5>
 
             <div class="d-flex flex-wrap gap-2">
 
@@ -73,18 +71,31 @@
     <div class="card content-card">
 
         <div class="card-header bg-white py-3">
-            <h5 class="fw-bold mb-0">
-                Student Results
-            </h5>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+                <h5 class="fw-bold mb-0">Student Results</h5>
+
+                <div style="max-width: 320px; width: 100%;">
+                    <input type="search"
+                           id="gradebookSearch"
+                           class="form-control"
+                           placeholder="Search student or admission number">
+                </div>
+
+            </div>
+
         </div>
 
         <div class="card-body p-0">
 
             <div class="table-responsive">
 
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0"
+                       id="gradebookTable">
 
                     <thead class="table-light">
+
                         <tr>
                             <th class="ps-3">Admission Number</th>
                             <th>Student</th>
@@ -94,19 +105,20 @@
                             <th>Progress</th>
                             <th>Status</th>
                         </tr>
+
                     </thead>
 
                     <tbody>
 
                         {% for row in grade_rows %}
 
-                            <tr>
+                            <tr class="gradebook-row">
 
-                                <td class="ps-3 fw-semibold">
+                                <td class="ps-3 fw-semibold admission-number">
                                     {{ row.enrollment.student.admission_number }}
                                 </td>
 
-                                <td>
+                                <td class="student-name">
                                     {{ row.enrollment.student.user.get_full_name|default:row.enrollment.student.user.username }}
                                 </td>
 
@@ -166,5 +178,40 @@
     </div>
 
 </div>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const searchInput = document.getElementById("gradebookSearch");
+    const rows = document.querySelectorAll(".gradebook-row");
+
+    if (!searchInput) {
+        return;
+    }
+
+    searchInput.addEventListener("input", function () {
+
+        const value = this.value.toLowerCase().trim();
+
+        rows.forEach(function (row) {
+
+            const name = row.querySelector(".student-name")
+                .textContent.toLowerCase();
+
+            const admission = row.querySelector(".admission-number")
+                .textContent.toLowerCase();
+
+            row.style.display =
+                name.includes(value) || admission.includes(value)
+                    ? ""
+                    : "none";
+
+        });
+
+    });
+
+});
+</script>
 
 {% endblock %}

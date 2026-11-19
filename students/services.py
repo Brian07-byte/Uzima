@@ -1,5 +1,6 @@
+
 import secrets
-import uuid
+
 from django.utils import timezone
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -7,6 +8,8 @@ from django.db import transaction
 
 from school.models import AcademicYear
 from teachers.models import TeacherProfile, TeachingAssignment
+from finance.models import FeeStructure
+from finance.services import create_fee_invoice
 
 from .models import Student, StudentEnrollment, UnitEnrollment
 
@@ -37,17 +40,54 @@ def generate_admission_number(admission_date):
 
 
 @transaction.atomic
-def register_student(data):
+def register_student(data, registered_by):
+    """
+    Register a student and automatically create the invoice
+    for the selected semester.
+
+    Student registration, invoice creation and ledger charging
+    happen in one database transaction.
+    """
+
     academic_year = AcademicYear.objects.select_for_update().get(
         pk=data["academic_year"].pk
     )
 
     course = data["course"]
+    semester = data["semester"]
     study_year = data["study_year"]
 
     if study_year > course.duration_years:
         raise ValidationError(
             "Study year cannot exceed the course duration."
+        )
+
+    if semester.academic_year_id != academic_year.pk:
+        raise ValidationError(
+            "The selected semester does not belong to the selected academic year."
+        )
+
+    if not semester.is_active:
+        raise ValidationError(
+            "The selected semester is inactive."
+        )
+
+    # Find the exact fee structure before creating the student.
+    fee_structure = FeeStructure.objects.select_for_update().filter(
+        course=course,
+        academic_year=academic_year,
+        semester=semester,
+        study_year=study_year,
+        is_active=True,
+    ).first()
+
+    if not fee_structure:
+        raise ValidationError(
+            "No active fee structure exists for the selected "
+            f"course ({course}), academic year ({academic_year}), "
+            f"semester ({semester}), and study year ({study_year}). "
+            "Create and activate the matching fee structure before "
+            "registering this student."
         )
 
     admission_number = generate_admission_number(
@@ -78,6 +118,8 @@ def register_student(data):
         guardian_phone=data.get("guardian_phone", ""),
     )
 
+    # This remains an academic-year-level enrollment.
+    # Semester information belongs to the invoice.
     StudentEnrollment.objects.create(
         student=student,
         course=course,
@@ -85,7 +127,14 @@ def register_student(data):
         study_year=study_year,
     )
 
-    return student, temporary_password
+    # Creates the invoice and its confirmed ledger charge.
+    invoice = create_fee_invoice(
+        student=student,
+        fee_structure=fee_structure,
+        issued_by=registered_by,
+    )
+
+    return student, temporary_password, invoice
 
 
 def check_unit_enrollment_permission(user, offering):
@@ -153,7 +202,6 @@ def eligible_students_for_offering(offering):
     ).distinct().order_by(
         "admission_number",
     )
-
 
 
 @transaction.atomic

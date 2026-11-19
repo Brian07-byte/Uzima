@@ -4,125 +4,231 @@
 {% block title %}Unit Attendance | Uzima{% endblock %}
 
 {% block content %}
-<div class="container-fluid py-3">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+<div class="container-fluid py-2">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h3 class="mb-1">{{ offering.course_unit.name }}</h3>
-            <p class="text-muted mb-0">
-                {{ offering.course.name }} · {{ offering.course_unit.code }}
-            </p>
+            <div class="d-flex align-items-center gap-2">
+                <h5 class="mb-0">{{ offering.course_unit.name }}</h5>
+                <span class="badge bg-light text-dark border">
+                    {{ offering.course_unit.code }}
+                </span>
+            </div>
+            <small class="text-muted">{{ offering.course.name }}</small>
         </div>
-        <div class="d-flex gap-2">
-            <a href="{% url 'attendance:teacher_units' %}"
-               class="btn btn-outline-secondary">Back to Units</a>
-            <a href="{% url 'attendance:create_session' offering.pk %}"
-               class="btn btn-primary">
-                <i class="bi bi-plus-lg"></i> New Session
-            </a>
-        </div>
+
+        <a href="{% url 'attendance:create_session' offering.pk %}"
+           class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg"></i> New Lesson
+        </a>
     </div>
 
-    <div class="row g-3 mb-4">
-        <div class="col-sm-6 col-lg-3">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="text-muted small">Enrolled Students</div>
-                    <h3 class="mb-0">{{ students|length }}</h3>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-lg-3">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="text-muted small">Attendance Sessions</div>
-                    <h3 class="mb-0">{{ sessions|length }}</h3>
-                </div>
-            </div>
-        </div>
-    </div>
+    <div class="row g-3">
 
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-header bg-white">
-            <h5 class="mb-0">Attendance Sessions</h5>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Date</th>
-                        <th>Lesson</th>
-                        <th>Topic</th>
-                        <th>Status</th>
-                        <th class="text-end">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
+        <!-- Attendance sessions -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-0">
+
+                    <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                        <strong class="small">Lessons</strong>
+                        <span class="text-muted small">
+                            {{ sessions|length }} recorded
+                        </span>
+                    </div>
+
                     {% for session in sessions %}
-                    <tr>
-                        <td>{{ session.session_date|date:"d M Y" }}</td>
-                        <td>{{ session.lesson_number }}</td>
-                        <td>{{ session.topic|default:"—" }}</td>
-                        <td>
-                            {% if session.status == "COMPLETED" %}
-                                <span class="badge bg-success">Completed</span>
-                            {% elif session.status == "CANCELLED" %}
-                                <span class="badge bg-secondary">Cancelled</span>
-                            {% else %}
-                                <span class="badge bg-warning text-dark">Scheduled</span>
-                            {% endif %}
-                        </td>
-                        <td class="text-end">
-                            {% if session.status == "SCHEDULED" %}
-                                <a href="{% url 'attendance:mark' session.pk %}"
-                                   class="btn btn-sm btn-primary">Mark Attendance</a>
-                            {% else %}
-                                <a href="{% url 'attendance:session_detail' session.pk %}"
-                                   class="btn btn-sm btn-outline-primary">View</a>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="5" class="text-center text-muted py-4">
-                            No attendance sessions have been created for this unit.
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
+                        <div class="d-flex align-items-center justify-content-between gap-2 px-3 py-3 border-bottom">
 
-    <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white">
-            <h5 class="mb-0">Active Unit Roster</h5>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-hover mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Admission Number</th>
-                        <th>Student</th>
-                        <th>Enrollment Date</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for enrollment in students %}
-                    <tr>
-                        <td>{{ enrollment.student.admission_number }}</td>
-                        <td>{{ enrollment.student.user.get_full_name }}</td>
-                        <td>{{ enrollment.enrollment_date|date:"d M Y" }}</td>
-                    </tr>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="lesson-number">
+                                    {{ session.lesson_number }}
+                                </div>
+
+                                <div>
+                                    <div class="fw-semibold small">
+                                        Lesson {{ session.lesson_number }}
+                                        {% if session.topic %}
+                                            <span class="text-muted fw-normal">
+                                                · {{ session.topic }}
+                                            </span>
+                                        {% endif %}
+                                    </div>
+
+                                    <small class="text-muted">
+                                        {{ session.session_date|date:"d M Y" }}
+                                    </small>
+                                </div>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-2">
+                                {% if session.status == "COMPLETED" %}
+                                    <span class="status-dot bg-success"></span>
+                                    <small class="text-success">Completed</small>
+
+                                    <a href="{% url 'attendance:session_detail' session.pk %}"
+                                       class="btn btn-sm btn-light border">
+                                        View
+                                    </a>
+
+                                {% elif session.status == "CANCELLED" %}
+                                    <span class="status-dot bg-secondary"></span>
+                                    <small class="text-muted">Cancelled</small>
+
+                                    <a href="{% url 'attendance:session_detail' session.pk %}"
+                                       class="btn btn-sm btn-light border">
+                                        View
+                                    </a>
+
+                                {% else %}
+                                    <span class="status-dot bg-warning"></span>
+                                    <small class="text-warning-emphasis">Pending</small>
+
+                                    <a href="{% url 'attendance:mark' session.pk %}"
+                                       class="btn btn-sm btn-primary">
+                                        Mark
+                                    </a>
+                                {% endif %}
+                            </div>
+
+                        </div>
                     {% empty %}
-                    <tr>
-                        <td colspan="3" class="text-center text-muted py-3">
-                            No active students are enrolled in this unit.
-                        </td>
-                    </tr>
+                        <div class="text-center py-5">
+                            <i class="bi bi-calendar-check fs-3 text-muted"></i>
+                            <p class="text-muted small mt-2 mb-0">
+                                No lessons created yet.
+                            </p>
+                            <a href="{% url 'attendance:create_session' offering.pk %}"
+                               class="btn btn-sm btn-primary mt-3">
+                                Create First Lesson
+                            </a>
+                        </div>
                     {% endfor %}
-                </tbody>
-            </table>
+
+                </div>
+            </div>
         </div>
+
+        <!-- Student roster -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-body p-3 border-bottom">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <strong class="small">Enrolled Students</strong>
+                        <span class="badge bg-light text-dark border">
+                            {{ students|length }}
+                        </span>
+                    </div>
+
+                    <input type="search"
+                           id="rosterSearch"
+                           class="form-control form-control-sm"
+                           placeholder="Search student or admission number...">
+                </div>
+
+                <div class="roster-list">
+                    {% for enrollment in students %}
+                        <div class="roster-item d-flex justify-content-between align-items-center px-3 py-2 border-bottom"
+                             data-search="{{ enrollment.student.admission_number|lower }} {{ enrollment.student.user.get_full_name|lower }}">
+
+                            <div>
+                                <div class="small fw-semibold">
+                                    {{ enrollment.student.user.get_full_name }}
+                                </div>
+                                <small class="text-muted">
+                                    {{ enrollment.student.admission_number }}
+                                </small>
+                            </div>
+
+                            <small class="text-muted">
+                                {{ enrollment.enrollment_date|date:"d M Y" }}
+                            </small>
+                        </div>
+                    {% empty %}
+                        <div class="text-center text-muted small py-4">
+                            No active students enrolled.
+                        </div>
+                    {% endfor %}
+
+                    <div id="noRosterResults"
+                         class="text-center text-muted small py-4"
+                         style="display:none;">
+                        No matching students found.
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
     </div>
 </div>
+
+<style>
+    .lesson-number {
+        width: 34px;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border-radius: 8px;
+        background: var(--bs-tertiary-bg);
+        font-weight: 600;
+        font-size: 13px;
+    }
+
+    .status-dot {
+        width: 7px;
+        height: 7px;
+        display: inline-block;
+        border-radius: 50%;
+    }
+
+    .roster-list {
+        max-height: 560px;
+        overflow-y: auto;
+    }
+
+    .roster-item:last-of-type {
+        border-bottom: 0 !important;
+    }
+
+    .roster-item:hover {
+        background: var(--bs-tertiary-bg);
+    }
+
+    @media (max-width: 767px) {
+        .roster-list {
+            max-height: 350px;
+        }
+    }
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const search = document.getElementById("rosterSearch");
+    const students = document.querySelectorAll(".roster-item");
+    const noResults = document.getElementById("noRosterResults");
+
+    search.addEventListener("input", function () {
+        const query = this.value.trim().toLowerCase();
+        let visible = 0;
+
+        students.forEach(function (student) {
+            const matches = student.dataset.search.includes(query);
+
+            student.style.display = matches ? "flex" : "none";
+
+            if (matches) {
+                visible++;
+            }
+        });
+
+        noResults.style.display =
+            students.length > 0 && visible === 0 ? "block" : "none";
+    });
+});
+</script>
+
 {% endblock %}

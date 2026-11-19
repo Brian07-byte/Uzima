@@ -1,3 +1,4 @@
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
@@ -8,6 +9,7 @@ from django.views.decorators.http import require_POST
 
 from attendance.models import AttendanceRecord, AttendanceSession
 from attendance.services import get_attendance_summary
+from finance.models import FeeInvoice
 from finance.services import get_student_balance
 
 from .forms import StudentRegistrationForm
@@ -70,19 +72,22 @@ class StudentRegistrationView(StudentAdminRequiredMixin, View):
 
         if form.is_valid():
             try:
-                student, temporary_password = register_student(
-                    form.cleaned_data
+                student, temporary_password, invoice = register_student(
+                    form.cleaned_data,
+                    registered_by=request.user,
                 )
 
                 request.session["student_registration_result"] = {
                     "student_id": student.pk,
                     "admission_number": student.admission_number,
                     "temporary_password": temporary_password,
+                    "invoice_id": invoice.pk,
                 }
 
                 messages.success(
                     request,
-                    "Student registered successfully.",
+                    "Student registered successfully. "
+                    "The semester invoice has also been generated.",
                 )
 
                 return redirect("students:registration_success")
@@ -116,6 +121,16 @@ class StudentRegistrationSuccessView(StudentAdminRequiredMixin, View):
             pk=result["student_id"],
         )
 
+        invoice = get_object_or_404(
+            FeeInvoice.objects.select_related(
+                "fee_structure__course",
+                "fee_structure__academic_year",
+                "fee_structure__semester",
+            ),
+            pk=result["invoice_id"],
+            student=student,
+        )
+
         return render(
             request,
             "students/registration_success.html",
@@ -123,6 +138,7 @@ class StudentRegistrationSuccessView(StudentAdminRequiredMixin, View):
                 "student": student,
                 "admission_number": result["admission_number"],
                 "temporary_password": result["temporary_password"],
+                "invoice": invoice,
             },
         )
 

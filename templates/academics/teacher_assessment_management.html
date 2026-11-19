@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Assessments | Uzima SMS{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid px-0">
+
+    <div class="mb-4">
+
+        <a href="{% url 'academics:teacher_unit_assessments' offering.pk %}"
+           class="small text-decoration-none text-muted">
+            &larr; Back to Assessments
+        </a>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
+
+            <div>
+                <h4 class="fw-bold mb-1">Manage Assessments</h4>
+
+                <p class="text-muted mb-0">
+                    {{ offering.course_unit.name }}
+                    · {{ offering.course.name }}
+                </p>
+            </div>
+
+            <a href="{% url 'academics:assessment_create' offering.pk %}"
+               class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>
+                Create Assessment
+            </a>
+
+        </div>
+
+    </div>
+
+    <div class="card content-card">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">Assessment List</h5>
+        </div>
+
+        <div class="card-body p-0">
+
+            {% if assessments %}
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle mb-0">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Assessment</th>
+                                <th>Maximum Marks</th>
+                                <th>Deadline</th>
+                                <th>Status</th>
+                                <th class="text-end pe-3">Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for assessment in assessments %}
+
+                                <tr>
+
+                                    <td class="ps-3">
+                                        <div class="fw-semibold">
+                                            {{ assessment.get_assessment_type_display }}
+                                        </div>
+
+                                        {% if assessment.instructions %}
+                                            <small class="text-muted">
+                                                {{ assessment.instructions|truncatechars:70 }}
+                                            </small>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {{ assessment.max_marks }}
+                                    </td>
+
+                                    <td>
+                                        {% if assessment.due_date %}
+                                            {{ assessment.due_date|date:"d M Y, H:i" }}
+                                        {% else %}
+                                            <span class="text-muted">
+                                                Not set
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if assessment.is_published %}
+                                            <span class="badge bg-success-subtle text-success">
+                                                Published
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary">
+                                                Draft
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td class="text-end pe-3">
+
+                                        {% if assessment.is_published %}
+
+                                            <a href="{% url 'academics:teacher_assessment_submissions' assessment.pk %}"
+                                               class="btn btn-sm btn-outline-primary">
+                                                Submissions & Marking
+                                            </a>
+
+                                        {% else %}
+
+                                            <form method="post"
+                                                  action="{% url 'academics:assessment_publish' assessment.pk %}"
+                                                  class="d-inline">
+
+                                                {% csrf_token %}
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-primary"
+                                                        onclick="return confirm('Publish this assessment for students?');">
+                                                    Publish
+                                                </button>
+
+                                            </form>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div class="text-center py-5">
+
+                    <i class="bi bi-journal-plus fs-1 text-muted"></i>
+
+                    <h6 class="fw-bold mt-3">
+                        No assessments created
+                    </h6>
+
+                    <p class="text-muted mb-3">
+                        Create your first assessment for this unit.
+                    </p>
+
+                    <a href="{% url 'academics:assessment_create' offering.pk %}"
+                       class="btn btn-primary">
+                        Create First Assessment
+                    </a>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

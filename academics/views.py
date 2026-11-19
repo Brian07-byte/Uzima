@@ -1,6 +1,8 @@
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -20,6 +22,7 @@ from .services import (
     calculate_unit_grade,
     create_assessment,
     mark_submission,
+    mark_submissions_bulk,
     publish_assessment,
     submit_assessment,
 )
@@ -30,20 +33,6 @@ from .services import (
 # ============================================================
 
 def get_teacher_offering_access(request, offering_id):
-    """
-    Return the requested unit offering and whether the user
-    is permitted to manage its assessments.
-
-    Administrators:
-        Can view the assessment overview only.
-
-    Assigned teachers:
-        Can manage assessments, submissions and marks.
-
-    Other users:
-        Cannot access this teacher workspace.
-    """
-
     offering = get_object_or_404(
         CourseUnitOffering.objects.select_related(
             "course",
@@ -56,7 +45,6 @@ def get_teacher_offering_access(request, offering_id):
 
     user = request.user
 
-    # Administrators have read-only access to the overview.
     if user.is_superuser or user.role == "ADMIN":
         return offering, False
 
@@ -80,13 +68,6 @@ def get_teacher_offering_access(request, offering_id):
 
 
 def get_student_enrollment(request, enrollment_id):
-    """
-    Retrieve an active unit enrolment belonging to the
-    currently authenticated student.
-
-    A student cannot access another student's enrolment.
-    """
-
     if request.user.role != "STUDENT":
         raise PermissionDenied(
             "This page is for students."
@@ -111,30 +92,20 @@ def get_student_enrollment(request, enrollment_id):
     )
 
 
+def assessment_type_order(assessment):
+    assessment_types = list(Assessment.MAX_MARKS.keys())
+    return assessment_types.index(assessment.assessment_type)
+
+
 # ============================================================
-# TEACHER / ADMIN UNIT ASSESSMENT OVERVIEW
+# TEACHER ASSESSMENT LANDING PAGE
 # ============================================================
 
 @login_required
 def teacher_unit_assessments(request, offering_id):
-    """
-    Display assessments belonging to a particular unit offering.
-
-    Assigned teachers can manage the assessments.
-
-    Administrators can view the assessment overview but cannot
-    create, publish, mark or manage assessments.
-    """
-
     offering, can_manage = get_teacher_offering_access(
         request,
         offering_id,
-    )
-
-    assessments = Assessment.objects.filter(
-        offering=offering,
-    ).order_by(
-        "assessment_type",
     )
 
     return render(
@@ -142,13 +113,42 @@ def teacher_unit_assessments(request, offering_id):
         "academics/teacher_unit_assessments.html",
         {
             "offering": offering,
+            "can_manage": can_manage,
+        },
+    )
+
+
+# ============================================================
+# ASSESSMENT MANAGEMENT
+# ============================================================
+
+@login_required
+def assessment_management(request, offering_id):
+    offering, can_manage = get_teacher_offering_access(
+        request,
+        offering_id,
+    )
+
+    if not can_manage:
+        raise PermissionDenied(
+            "Only the assigned teacher can manage assessments."
+        )
+
+    assessments = list(
+        Assessment.objects.filter(
+            offering=offering,
+        ).order_by("created_at")
+    )
+
+    assessments.sort(key=assessment_type_order)
+
+    return render(
+        request,
+        "academics/teacher_assessment_management.html",
+        {
+            "offering": offering,
             "assessments": assessments,
             "can_manage": can_manage,
-            "active_student_count": offering.student_enrollments.filter(
-                status=UnitEnrollment.Status.ACTIVE,
-            ).count(),
-            "total_assessment_count": assessments.count(),
-            "total_assessment_types": len(Assessment.Type.choices),
         },
     )
 
@@ -159,14 +159,6 @@ def teacher_unit_assessments(request, offering_id):
 
 @login_required
 def assessment_create(request, offering_id):
-    """
-    Allow an assigned teacher to create an assessment
-    for their unit offering.
-
-    Maximum marks are controlled by the Assessment model.
-    Teachers cannot choose or modify assessment maxima.
-    """
-
     offering, can_manage = get_teacher_offering_access(
         request,
         offering_id,
@@ -205,19 +197,16 @@ def assessment_create(request, offering_id):
 
             messages.success(
                 request,
-                "Assessment created successfully.",
+                "Assessment saved as a draft. Publish it when it is ready.",
             )
 
             return redirect(
-                "academics:teacher_unit_assessments",
+                "academics:assessment_management",
                 offering_id=offering.pk,
             )
 
         except ValidationError as error:
-            form.add_error(
-                None,
-                error,
-            )
+            form.add_error(None, error)
 
     return render(
         request,
@@ -236,15 +225,8 @@ def assessment_create(request, offering_id):
 @login_required
 @require_POST
 def assessment_publish(request, assessment_id):
-    """
-    Publish an assessment so enrolled students can see
-    and submit their work.
-    """
-
     assessment = get_object_or_404(
-        Assessment.objects.select_related(
-            "offering",
-        ),
+        Assessment.objects.select_related("offering"),
         pk=assessment_id,
     )
 
@@ -263,16 +245,13 @@ def assessment_publish(request, assessment_id):
             request,
             "This unit offering is inactive.",
         )
-
     else:
         try:
-            publish_assessment(
-                assessment=assessment,
-            )
+            publish_assessment(assessment=assessment)
 
             messages.success(
                 request,
-                "Assessment published for students.",
+                "Assessment published. Students can now access it.",
             )
 
         except ValidationError as error:
@@ -282,7 +261,7 @@ def assessment_publish(request, assessment_id):
             )
 
     return redirect(
-        "academics:teacher_unit_assessments",
+        "academics:assessment_management",
         offering_id=offering.pk,
     )
 
@@ -293,24 +272,15 @@ def assessment_publish(request, assessment_id):
 
 @login_required
 def student_unit_assessments(request, enrollment_id):
-    """
-    Display published assessments for one of the student's
-    active unit enrolments.
-
-    The page also displays the student's calculated unit grade.
-    """
-
     enrollment = get_student_enrollment(
         request,
         enrollment_id,
     )
 
-    # Retrieve only this student's submissions.
     own_submissions = AssessmentSubmission.objects.filter(
         unit_enrollment=enrollment,
     )
 
-    # Only published assessments are visible to students.
     assessments = Assessment.objects.filter(
         offering=enrollment.offering,
         is_published=True,
@@ -320,14 +290,12 @@ def student_unit_assessments(request, enrollment_id):
             queryset=own_submissions,
             to_attr="my_submissions",
         )
-    ).order_by(
-        "assessment_type",
     )
 
-    # Use the central grading service.
-    grade = calculate_unit_grade(
-        enrollment,
-    )
+    assessments = list(assessments)
+    assessments.sort(key=assessment_type_order)
+
+    grade = calculate_unit_grade(enrollment)
 
     return render(
         request,
@@ -351,23 +319,13 @@ def student_assessment_submit(
     assessment_id,
     enrollment_id,
 ):
-    """
-    Allow a student to submit or update work for a published
-    assessment belonging to their own active unit enrolment.
-
-    Students cannot change submissions after marking or
-    after the assessment deadline.
-    """
-
     enrollment = get_student_enrollment(
         request,
         enrollment_id,
     )
 
     assessment = get_object_or_404(
-        Assessment.objects.select_related(
-            "offering",
-        ),
+        Assessment.objects.select_related("offering"),
         pk=assessment_id,
         offering=enrollment.offering,
         is_published=True,
@@ -378,7 +336,6 @@ def student_assessment_submit(
         unit_enrollment=enrollment,
     ).first()
 
-    # Prevent changes after marking.
     if submission and submission.marked_at:
         messages.error(
             request,
@@ -391,7 +348,6 @@ def student_assessment_submit(
             enrollment_id=enrollment.pk,
         )
 
-    # Check the submission deadline.
     deadline_passed = bool(
         assessment.due_date
         and timezone.now() > assessment.due_date
@@ -434,10 +390,7 @@ def student_assessment_submit(
             )
 
         except ValidationError as error:
-            form.add_error(
-                None,
-                error,
-            )
+            form.add_error(None, error)
 
     return render(
         request,
@@ -453,17 +406,19 @@ def student_assessment_submit(
 
 
 # ============================================================
-# TEACHER VIEW SUBMISSIONS
+# TEACHER VIEW AND BULK MARK SUBMISSIONS
 # ============================================================
 
 @login_required
 def teacher_assessment_submissions(request, assessment_id):
     """
-    Display all active students enrolled in the unit and
-    their submission status for a particular assessment.
+    Shows submitted students only.
 
-    Students who have not submitted are also included so
-    teachers can record zero marks where appropriate.
+    The teacher can:
+        - Search by admission number or student name.
+        - Open submitted answers in a modal.
+        - Enter marks for multiple students.
+        - Save all marks using one button.
     """
 
     assessment = get_object_or_404(
@@ -485,52 +440,81 @@ def teacher_assessment_submissions(request, assessment_id):
             "Only the assigned teacher can manage submissions."
         )
 
-    enrollments = UnitEnrollment.objects.filter(
-        offering=offering,
-        status=UnitEnrollment.Status.ACTIVE,
-    ).select_related(
-        "student",
-        "student__user",
-    ).order_by(
-        "student__admission_number",
-    )
-
-    submissions = AssessmentSubmission.objects.filter(
-        assessment=assessment,
-        unit_enrollment__offering=offering,
-    ).select_related(
-        "unit_enrollment",
-    )
-
-    # Build a lookup to avoid querying submissions separately
-    # for every student.
-    submission_map = {
-        item.unit_enrollment_id: item
-        for item in submissions
-    }
-
-    student_rows = []
-
-    for enrollment in enrollments:
-        student_rows.append(
-            {
-                "enrollment": enrollment,
-                "submission": submission_map.get(enrollment.pk),
-            }
+    if not assessment.is_published:
+        messages.error(
+            request,
+            "Publish the assessment before marking students.",
         )
 
-    submitted_count = sum(
-        1
-        for row in student_rows
-        if row["submission"]
-        and row["submission"].submitted_at
+        return redirect(
+            "academics:assessment_management",
+            offering_id=offering.pk,
+        )
+
+    submissions = list(
+        AssessmentSubmission.objects.filter(
+            assessment=assessment,
+            submitted_at__isnull=False,
+            unit_enrollment__offering=offering,
+            unit_enrollment__status=UnitEnrollment.Status.ACTIVE,
+        ).select_related(
+            "unit_enrollment__student__user",
+        ).order_by(
+            "unit_enrollment__student__admission_number",
+        )
     )
 
+    if request.method == "POST":
+        entries = []
+
+        for submission in submissions:
+            entries.append({
+                "submission_id": submission.pk,
+                "marks": request.POST.get(
+                    f"marks_{submission.pk}",
+                    "",
+                ),
+                "feedback": request.POST.get(
+                    f"feedback_{submission.pk}",
+                    "",
+                ),
+            })
+
+        try:
+            with transaction.atomic():
+                saved_count = mark_submissions_bulk(
+                    assessment=assessment,
+                    entries=entries,
+                    marked_by=request.user,
+                )
+
+            messages.success(
+                request,
+                f"Successfully saved marks for {saved_count} students.",
+            )
+
+            return redirect(
+                "academics:teacher_assessment_submissions",
+                assessment_id=assessment.pk,
+            )
+
+        except ValidationError as error:
+            messages.error(
+                request,
+                " ".join(error.messages),
+            )
+
+    student_rows = [
+        {
+            "submission": submission,
+            "enrollment": submission.unit_enrollment,
+        }
+        for submission in submissions
+    ]
+
     marked_count = sum(
-        1
-        for row in student_rows
-        if row["submission"]
-        and row["submission"].marked_at
+        1 for submission in submissions
+        if submission.marked_at
     )
 
     return render(
@@ -540,20 +524,24 @@ def teacher_assessment_submissions(request, assessment_id):
             "offering": offering,
             "assessment": assessment,
             "student_rows": student_rows,
-            "student_count": len(student_rows),
-            "submitted_count": submitted_count,
-            "not_submitted_count": len(student_rows) - submitted_count,
+            "submitted_count": len(submissions),
             "marked_count": marked_count,
+            "unmarked_count": len(submissions) - marked_count,
         },
     )
 
 
 # ============================================================
-# TEACHER MARK STUDENT SUBMISSION
+# LEGACY SINGLE-STUDENT MARKING
 # ============================================================
 
 @login_required
 def assessment_mark(request, assessment_id, enrollment_id):
+    """
+    Retained for compatibility with the existing single-marking URL.
+    The main marking workflow now uses bulk marking.
+    """
+
     assessment = get_object_or_404(
         Assessment.objects.select_related("offering"),
         pk=assessment_id,
@@ -581,14 +569,17 @@ def assessment_mark(request, assessment_id, enrollment_id):
             request,
             "Publish the assessment before marking students.",
         )
+
         return redirect(
-            "academics:teacher_unit_assessments",
+            "academics:assessment_management",
             offering_id=offering.pk,
         )
 
-    submission, created = AssessmentSubmission.objects.get_or_create(
+    submission = get_object_or_404(
+        AssessmentSubmission,
         assessment=assessment,
         unit_enrollment=enrollment,
+        submitted_at__isnull=False,
     )
 
     form = AssessmentMarkForm(
@@ -617,9 +608,6 @@ def assessment_mark(request, assessment_id, enrollment_id):
             )
 
         except ValidationError as error:
-            # Model/service validation may return errors for fields
-            # that are deliberately excluded from the form, such as
-            # marked_by. Attach those errors to the form itself.
             form.add_error(
                 None,
                 "; ".join(str(message) for message in error.messages),
@@ -644,14 +632,6 @@ def assessment_mark(request, assessment_id, enrollment_id):
 
 @login_required
 def teacher_unit_gradebook(request, offering_id):
-    """
-    Display calculated grades for all active students
-    enrolled in a teacher's assigned unit.
-
-    The grade calculation is handled by the central
-    academics service.
-    """
-
     offering, can_manage = get_teacher_offering_access(
         request,
         offering_id,
@@ -675,12 +655,10 @@ def teacher_unit_gradebook(request, offering_id):
     grade_rows = []
 
     for enrollment in enrollments:
-        grade_rows.append(
-            {
-                "enrollment": enrollment,
-                "grade": calculate_unit_grade(enrollment),
-            }
-        )
+        grade_rows.append({
+            "enrollment": enrollment,
+            "grade": calculate_unit_grade(enrollment),
+        })
 
     return render(
         request,

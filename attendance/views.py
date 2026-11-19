@@ -1,3 +1,4 @@
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -12,8 +13,8 @@ from .models import AttendanceSession, AttendanceRecord
 from .services import (
     correct_attendance,
     create_attendance_session,
-    get_active_enrollments,
     get_attendance_summary,
+    get_offering_lesson_summary,
     get_session_records,
     get_session_roster,
     get_teacher_offerings,
@@ -39,39 +40,48 @@ def is_student(user):
 def require_role(user, role):
     if role == "ADMIN" and is_admin(user):
         return
+
     if role == "TEACHER" and is_teacher(user):
         return
+
     if role == "STUDENT" and is_student(user):
         return
 
-    raise PermissionDenied("You do not have permission to access this page.")
+    raise PermissionDenied(
+        "You do not have permission to access this page."
+    )
 
 
 def get_teacher_profile(user):
     try:
         return user.teacher_profile
     except TeacherProfile.DoesNotExist:
-        raise PermissionDenied("Your account has no teacher profile.")
+        raise PermissionDenied(
+            "Your account has no teacher profile."
+        )
 
 
 def get_student_profile(user):
     try:
         return user.student_profile
     except Student.DoesNotExist:
-        raise PermissionDenied("Your account has no student profile.")
+        raise PermissionDenied(
+            "Your account has no student profile."
+        )
 
 
 @login_required
 def teacher_units(request):
-    """Keep the old attendance URL working; units now live in Teachers."""
+    """Keep the old attendance URL working."""
     require_role(request.user, "TEACHER")
     return redirect("teachers:units")
 
 
 @login_required
 def teacher_unit_detail(request, offering_id):
-    """Keep the old attendance URL working; use the integrated unit page."""
+    """Redirect the old attendance URL to the integrated unit page."""
     require_role(request.user, "TEACHER")
+
     return redirect(
         "teachers:unit_detail",
         pk=offering_id,
@@ -84,33 +94,87 @@ def create_session(request, offering_id):
     teacher = get_teacher_profile(request.user)
 
     assignment = get_object_or_404(
-        TeachingAssignment.objects.select_related("offering"),
+        TeachingAssignment.objects.select_related(
+            "offering",
+            "offering__course",
+            "offering__course_unit",
+        ),
         teacher=teacher,
         offering_id=offering_id,
         offering__is_active=True,
     )
 
+    total_lessons = 10
+
+    completed_count = AttendanceSession.objects.filter(
+        offering=assignment.offering,
+        status=AttendanceSession.Status.COMPLETED,
+    ).count()
+
+    pending_session = (
+        AttendanceSession.objects.filter(
+            offering=assignment.offering,
+            status=AttendanceSession.Status.SCHEDULED,
+        )
+        .order_by("lesson_number")
+        .first()
+    )
+
+    if pending_session:
+        messages.warning(
+            request,
+            f"Please complete Lesson {pending_session.lesson_number} "
+            "before creating another lesson.",
+        )
+        return redirect(
+            "attendance:mark",
+            session_id=pending_session.pk,
+        )
+
+    next_lesson_number = completed_count + 1
+
+    if next_lesson_number > total_lessons:
+        messages.info(
+            request,
+            "All 10 attendance lessons for this unit have been completed.",
+        )
+        return redirect(
+            "teachers:unit_detail",
+            pk=assignment.offering_id,
+        )
+
     if request.method == "POST":
         form = AttendanceSessionForm(request.POST)
-
-        if form.is_valid():
-            try:
-                session = create_attendance_session(
-                    teacher=teacher,
-                    offering_id=assignment.offering_id,
-                    session_date=form.cleaned_data["session_date"],
-                    lesson_number=form.cleaned_data["lesson_number"],
-                    topic=form.cleaned_data["topic"],
-                )
-                messages.success(
-                    request,
-                    "Lesson created. Mark the students' attendance below.",
-                )
-                return redirect("attendance:mark", session_id=session.pk)
-            except ValidationError as error:
-                form.add_error(None, error)
     else:
-        form = AttendanceSessionForm()
+        form = AttendanceSessionForm(
+            initial={"lesson_number": next_lesson_number}
+        )
+
+    form.fields["lesson_number"].disabled = True
+    form.fields["lesson_number"].initial = next_lesson_number
+
+    if request.method == "POST" and form.is_valid():
+        try:
+            session = create_attendance_session(
+                teacher=teacher,
+                offering_id=assignment.offering_id,
+                session_date=form.cleaned_data["session_date"],
+                lesson_number=next_lesson_number,
+                topic=form.cleaned_data["topic"],
+            )
+
+            messages.success(
+                request,
+                f"Lesson {next_lesson_number} created successfully.",
+            )
+
+            return redirect(
+                "attendance:mark",
+                session_id=session.pk,
+            )
+
+        except ValidationError as error:
+            form.add_error(None, error)
 
     return render(
         request,
@@ -118,6 +182,10 @@ def create_session(request, offering_id):
         {
             "form": form,
             "offering": assignment.offering,
+            "next_lesson_number": next_lesson_number,
+            "total_lessons": total_lessons,
+            "completed_count": completed_count,
+            "remaining_lessons": total_lessons - completed_count,
         },
     )
 
@@ -139,22 +207,45 @@ def mark_attendance(request, session_id):
     )
 
     if not teacher_can_manage_offering(teacher, session.offering):
-        raise PermissionDenied("You are not assigned to this course unit.")
+        raise PermissionDenied(
+            "You are not assigned to this course unit."
+        )
+
+    lesson_summary = get_offering_lesson_summary(session.offering)
 
     if session.status == AttendanceSession.Status.CANCELLED:
-        messages.error(request, "Attendance for a cancelled lesson cannot be changed.")
-        return redirect("teachers:unit_detail", pk=session.offering_id)
+        messages.error(
+            request,
+            "Attendance for a cancelled lesson cannot be changed.",
+        )
+        return redirect(
+            "teachers:unit_detail",
+            pk=session.offering_id,
+        )
 
-    is_correction = session.status == AttendanceSession.Status.COMPLETED
+    is_correction = (
+        session.status == AttendanceSession.Status.COMPLETED
+    )
 
     if is_correction:
         saved_records = list(get_session_records(session))
-        if not saved_records:
-            messages.error(request, "This completed lesson has no attendance records.")
-            return redirect("teachers:unit_detail", pk=session.offering_id)
 
-        # Keep the original lesson roster, even if a student has since withdrawn.
-        roster = [record.unit_enrollment for record in saved_records]
+        if not saved_records:
+            messages.error(
+                request,
+                "This completed lesson has no attendance records.",
+            )
+            return redirect(
+                "teachers:unit_detail",
+                pk=session.offering_id,
+            )
+
+        # Preserve the original roster when correcting a completed lesson.
+        roster = [
+            record.unit_enrollment
+            for record in saved_records
+        ]
+
         initial = [
             {
                 "enrollment_id": record.unit_enrollment_id,
@@ -163,8 +254,10 @@ def mark_attendance(request, session_id):
             }
             for record in saved_records
         ]
+
     else:
         roster = list(get_session_roster(session))
+
         initial = [
             {
                 "enrollment_id": enrollment.pk,
@@ -175,45 +268,69 @@ def mark_attendance(request, session_id):
         ]
 
         if not roster:
-            messages.warning(request, "There are no active students enrolled in this unit.")
-            return redirect("teachers:unit_detail", pk=session.offering_id)
+            messages.warning(
+                request,
+                "There are no active students enrolled in this unit.",
+            )
+            return redirect(
+                "teachers:unit_detail",
+                pk=session.offering_id,
+            )
 
     if request.method == "POST":
         formset = AttendanceMarkFormSet(request.POST)
-
-        if formset.is_valid():
-            attendance_data = [
-                {
-                    "enrollment_id": form.cleaned_data["enrollment_id"],
-                    "status": form.cleaned_data["status"],
-                    "remarks": form.cleaned_data["remarks"],
-                }
-                for form in formset
-            ]
-
-            try:
-                if is_correction:
-                    correct_attendance(
-                        session_id=session.pk,
-                        teacher=teacher,
-                        attendance_data=attendance_data,
-                    )
-                    messages.success(request, "Attendance corrections saved successfully.")
-                else:
-                    submit_attendance(
-                        session_id=session.pk,
-                        teacher=teacher,
-                        attendance_data=attendance_data,
-                    )
-                    messages.success(request, "Attendance saved successfully.")
-
-                return redirect("attendance:session_detail", session_id=session.pk)
-
-            except ValidationError as error:
-                messages.error(request, " ".join(error.messages))
     else:
         formset = AttendanceMarkFormSet(initial=initial)
 
+    if request.method == "POST" and formset.is_valid():
+        attendance_data = [
+            {
+                "enrollment_id": form.cleaned_data["enrollment_id"],
+                "status": form.cleaned_data["status"],
+                "remarks": form.cleaned_data["remarks"],
+            }
+            for form in formset
+        ]
+
+        try:
+            if is_correction:
+                correct_attendance(
+                    session_id=session.pk,
+                    teacher=teacher,
+                    attendance_data=attendance_data,
+                )
+
+                messages.success(
+                    request,
+                    "Attendance corrections saved successfully.",
+                )
+
+            else:
+                submit_attendance(
+                    session_id=session.pk,
+                    teacher=teacher,
+                    attendance_data=attendance_data,
+                )
+
+                messages.success(
+                    request,
+                    "Attendance saved successfully.",
+                )
+
+            return redirect(
+                "attendance:session_detail",
+                session_id=session.pk,
+            )
+
+        except ValidationError as error:
+            messages.error(
+                request,
+                " ".join(error.messages),
+            )
+
+    # Pair every form with its corresponding student.
+    # The template must iterate over rows, not independently over formset
+    # and roster.
     rows = list(zip(formset.forms, roster))
 
     return render(
@@ -225,6 +342,7 @@ def mark_attendance(request, session_id):
             "rows": rows,
             "formset": formset,
             "is_correction": is_correction,
+            "lesson_summary": lesson_summary,
         },
     )
 
@@ -246,14 +364,24 @@ def session_detail(request, session_id):
 
     if is_teacher(request.user):
         teacher = get_teacher_profile(request.user)
+
         if session.teacher_id != teacher.pk:
-            raise PermissionDenied("You cannot view another teacher's attendance.")
+            raise PermissionDenied(
+                "You cannot view another teacher's attendance."
+            )
+
         can_edit = (
             session.status == AttendanceSession.Status.COMPLETED
-            and teacher_can_manage_offering(teacher, session.offering)
+            and teacher_can_manage_offering(
+                teacher,
+                session.offering,
+            )
         )
+
     elif not is_admin(request.user):
-        raise PermissionDenied("You do not have permission to view this session.")
+        raise PermissionDenied(
+            "You do not have permission to view this session."
+        )
 
     records = get_session_records(session)
 
@@ -264,6 +392,9 @@ def session_detail(request, session_id):
             "session": session,
             "records": records,
             "can_edit": can_edit,
+            "lesson_summary": get_offering_lesson_summary(
+                session.offering
+            ),
         },
     )
 
@@ -316,7 +447,11 @@ def student_unit_attendance(request, enrollment_id):
         pk=enrollment_id,
         student=student,
     )
-    return redirect("students:unit_detail", pk=enrollment.pk)
+
+    return redirect(
+        "students:unit_detail",
+        pk=enrollment.pk,
+    )
 
 
 @login_required
@@ -333,8 +468,13 @@ def admin_attendance(request):
             "teacher",
             "teacher__user",
         )
-        .annotate(record_count=Count("attendance_records"))
-        .order_by("-session_date", "-lesson_number")
+        .annotate(
+            record_count=Count("attendance_records")
+        )
+        .order_by(
+            "-session_date",
+            "-lesson_number",
+        )
     )
 
     return render(

@@ -210,6 +210,16 @@ class CourseUnitOffering(models.Model):
         help_text="The year of study for this course cohort."
     )
 
+    planned_lessons = models.PositiveSmallIntegerField(
+        default=12,
+        validators=[MinValueValidator(1)],
+        help_text=(
+            "Total number of lessons planned for this unit "
+            "during the semester. Attendance is calculated "
+            "against this number."
+        )
+    )
+
     is_active = models.BooleanField(default=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -234,6 +244,10 @@ class CourseUnitOffering(models.Model):
                 ],
                 name="unique_course_unit_offering",
             ),
+            models.CheckConstraint(
+                condition=Q(planned_lessons__gte=1),
+                name="offering_planned_lessons_positive",
+            ),
         ]
 
     def clean(self):
@@ -252,6 +266,12 @@ class CourseUnitOffering(models.Model):
             if self.study_year > self.course.duration_years:
                 errors["study_year"] = (
                     "Study year cannot exceed the course duration."
+                )
+
+        if self.planned_lessons is not None:
+            if self.planned_lessons < 1:
+                errors["planned_lessons"] = (
+                    "A unit must have at least one planned lesson."
                 )
 
         if errors:

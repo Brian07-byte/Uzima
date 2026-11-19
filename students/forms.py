@@ -1,9 +1,8 @@
-
 from django import forms
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from school.models import AcademicYear, Course
+from school.models import AcademicYear, Course, Semester
 
 from .models import Student
 
@@ -40,6 +39,13 @@ class StudentRegistrationForm(forms.Form):
         queryset=AcademicYear.objects.filter(is_active=True),
         empty_label="Select academic year",
     )
+    semester = forms.ModelChoiceField(
+        queryset=Semester.objects.filter(
+            is_active=True,
+            academic_year__is_active=True,
+        ).select_related("academic_year"),
+        empty_label="Select semester",
+    )
     study_year = forms.IntegerField(min_value=1, initial=1)
 
     def __init__(self, *args, **kwargs):
@@ -51,7 +57,12 @@ class StudentRegistrationForm(forms.Form):
         for field in self.fields.values():
             field.widget.attrs["class"] = "form-control"
 
-        for name in ("gender", "course", "academic_year"):
+        for name in (
+            "gender",
+            "course",
+            "academic_year",
+            "semester",
+        ):
             self.fields[name].widget.attrs["class"] = "form-select"
 
     def clean_email(self):
@@ -68,6 +79,8 @@ class StudentRegistrationForm(forms.Form):
         cleaned_data = super().clean()
 
         course = cleaned_data.get("course")
+        academic_year = cleaned_data.get("academic_year")
+        semester = cleaned_data.get("semester")
         study_year = cleaned_data.get("study_year")
         date_of_birth = cleaned_data.get("date_of_birth")
         admission_date = cleaned_data.get("admission_date")
@@ -77,6 +90,19 @@ class StudentRegistrationForm(forms.Form):
                 self.add_error(
                     "study_year",
                     "Study year cannot exceed the course duration.",
+                )
+
+        if academic_year and semester:
+            if semester.academic_year_id != academic_year.pk:
+                self.add_error(
+                    "semester",
+                    "The selected semester does not belong to the selected academic year.",
+                )
+
+            if not semester.is_active:
+                self.add_error(
+                    "semester",
+                    "The selected semester is inactive.",
                 )
 
         if date_of_birth and admission_date:

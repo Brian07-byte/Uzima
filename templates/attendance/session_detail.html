@@ -1,60 +1,73 @@
+
 {% extends "base.html" %}
 
-{% block title %}Attendance Lesson | Uzima{% endblock %}
+{% block title %}Lesson Attendance | Uzima{% endblock %}
 
 {% block content %}
-<div class="container-fluid px-0">
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+<div class="container-fluid px-0 py-2">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <div>
             <a href="{% url 'teachers:unit_detail' session.offering_id %}?tab=attendance"
-               class="small text-decoration-none text-muted">
-                <i class="bi bi-arrow-left me-1"></i> Back to Unit Attendance
+               class="small text-muted text-decoration-none">
+                <i class="bi bi-arrow-left me-1"></i> Back to Unit
             </a>
-            <h3 class="fw-bold mt-2 mb-1">Attendance Lesson</h3>
-            <p class="text-muted mb-0">
-                {{ session.offering.course_unit.name }} · Lesson {{ session.lesson_number }}
-            </p>
+
+            <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
+                <h5 class="fw-semibold mb-0">
+                    {{ session.offering.course_unit.name }}
+                </h5>
+                <span class="badge bg-light text-dark border">
+                    Lesson {{ session.lesson_number }}
+                </span>
+                <span class="badge
+                    {% if session.status == 'COMPLETED' %}bg-success-subtle text-success
+                    {% elif session.status == 'CANCELLED' %}bg-danger-subtle text-danger
+                    {% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
+                    {{ session.get_status_display }}
+                </span>
+            </div>
+
+            <small class="text-muted">
+                {{ session.session_date|date:"d M Y" }}
+                {% if session.topic %} · {{ session.topic }}{% endif %}
+            </small>
         </div>
+
         {% if can_edit %}
-            <a href="{% url 'attendance:mark' session.pk %}" class="btn btn-primary">
+            <a href="{% url 'attendance:mark' session.pk %}"
+               class="btn btn-sm btn-outline-primary">
                 <i class="bi bi-pencil-square me-1"></i> Correct Attendance
             </a>
         {% endif %}
     </div>
 
-    <div class="card content-card mb-4">
-        <div class="card-body">
-            <div class="row g-3">
-                <div class="col-6 col-md-3">
-                    <div class="small text-muted">Date</div>
-                    <strong>{{ session.session_date|date:"d M Y" }}</strong>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="small text-muted">Lesson</div>
-                    <strong>{{ session.lesson_number }}</strong>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="small text-muted">Teacher</div>
-                    <strong>{{ session.teacher.user.get_full_name }}</strong>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="small text-muted">Status</div>
-                    <strong>{{ session.get_status_display }}</strong>
-                </div>
-                <div class="col-12">
-                    <div class="small text-muted">Topic</div>
-                    {{ session.topic|default:"Not specified" }}
-                </div>
-            </div>
-        </div>
+    <div class="d-flex flex-wrap gap-3 small text-muted mb-3">
+        <span>
+            <i class="bi bi-person me-1"></i>
+            {{ session.teacher.user.get_full_name }}
+        </span>
+        <span>
+            <i class="bi bi-people me-1"></i>
+            {{ records|length }} attendance records
+        </span>
     </div>
 
-    <div class="card content-card">
-        <div class="card-header bg-white py-3">
-            <h5 class="fw-bold mb-0">Recorded Attendance ({{ records|length }})</h5>
+    <div class="card border shadow-sm">
+        <div class="card-header bg-white py-2 px-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <strong class="small">Attendance Records</strong>
+
+                <input type="search"
+                       id="attendanceSearch"
+                       class="form-control form-control-sm"
+                       style="max-width: 240px;"
+                       placeholder="Search student...">
+            </div>
         </div>
+
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-sm table-hover align-middle mb-0" id="attendanceTable">
                 <thead class="table-light">
                     <tr>
                         <th class="ps-3">Admission Number</th>
@@ -63,11 +76,18 @@
                         <th>Remarks</th>
                     </tr>
                 </thead>
+
                 <tbody>
                     {% for record in records %}
                         <tr>
-                            <td class="ps-3 fw-semibold">{{ record.unit_enrollment.student.admission_number }}</td>
-                            <td>{{ record.unit_enrollment.student.user.get_full_name }}</td>
+                            <td class="ps-3 fw-medium">
+                                {{ record.unit_enrollment.student.admission_number }}
+                            </td>
+
+                            <td>
+                                {{ record.unit_enrollment.student.user.get_full_name }}
+                            </td>
+
                             <td>
                                 {% if record.status == "PRESENT" %}
                                     <span class="badge bg-success-subtle text-success">Present</span>
@@ -79,14 +99,39 @@
                                     <span class="badge bg-info-subtle text-info-emphasis">Excused</span>
                                 {% endif %}
                             </td>
-                            <td>{{ record.remarks|default:"—" }}</td>
+
+                            <td class="text-muted">
+                                {{ record.remarks|default:"—" }}
+                            </td>
                         </tr>
                     {% empty %}
-                        <tr><td colspan="4" class="text-center text-muted py-4">No attendance records found.</td></tr>
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">
+                                No attendance records found.
+                            </td>
+                        </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
     </div>
+
 </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const searchInput = document.getElementById("attendanceSearch");
+    const tableRows = document.querySelectorAll("#attendanceTable tbody tr");
+
+    searchInput.addEventListener("input", function () {
+        const query = this.value.toLowerCase().trim();
+
+        tableRows.forEach(function (row) {
+            row.style.display = row.textContent.toLowerCase().includes(query)
+                ? ""
+                : "none";
+        });
+    });
+});
+</script>
 {% endblock %}

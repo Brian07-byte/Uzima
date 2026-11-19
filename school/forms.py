@@ -139,5 +139,25 @@ class CourseUnitOfferingForm(BootstrapModelForm):
             "academic_year",
             "semester",
             "study_year",
+            "planned_lessons",
             "is_active",
         ]
+
+        widgets = {
+            "planned_lessons": forms.NumberInput(
+                attrs={
+                    "min": 1,
+                    "placeholder": "Example: 12",
+                }
+            ),
+        }
+
+    def clean_planned_lessons(self):
+        planned_lessons = self.cleaned_data.get("planned_lessons")
+
+        if planned_lessons is None or planned_lessons < 1:
+            raise forms.ValidationError(
+                "The planned number of lessons must be at least 1."
+            )
+
+        return planned_lessons

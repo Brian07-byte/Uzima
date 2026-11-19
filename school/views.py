@@ -215,6 +215,7 @@ class CourseUnitListView(SchoolListView):
         }
 
 
+
 class CourseUnitOfferingListView(SchoolListView):
     model = CourseUnitOffering
     page_title = "Course Unit Offerings"
@@ -225,6 +226,7 @@ class CourseUnitOfferingListView(SchoolListView):
         "Academic Year",
         "Semester",
         "Study Year",
+        "Planned Lessons",
         "Status",
     ]
 
@@ -244,12 +246,14 @@ class CourseUnitOfferingListView(SchoolListView):
                 obj.academic_year.name,
                 obj.semester.name,
                 obj.study_year,
+                obj.planned_lessons,
                 "Active" if obj.is_active else "Inactive",
             ],
             "edit_url": "school:offering_update",
             "delete_url": "school:offering_delete",
             "pk": obj.pk,
         }
+
 
 
 class SchoolCreateView(

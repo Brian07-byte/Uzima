@@ -7,17 +7,26 @@ app_name = "academics"
 
 
 urlpatterns = [
-    # Teacher assessment management
+    # Teacher assessment landing page
     path(
         "units/<int:offering_id>/assessments/",
         views.teacher_unit_assessments,
         name="teacher_unit_assessments",
     ),
+
+    # Assessment management
+    path(
+        "units/<int:offering_id>/assessments/manage/",
+        views.assessment_management,
+        name="assessment_management",
+    ),
+
     path(
         "units/<int:offering_id>/assessments/create/",
         views.assessment_create,
         name="assessment_create",
     ),
+
     path(
         "assessments/<int:assessment_id>/publish/",
         views.assessment_publish,
@@ -30,6 +39,7 @@ urlpatterns = [
         views.student_unit_assessments,
         name="student_unit_assessments",
     ),
+
     path(
         "assessments/<int:assessment_id>/enrollments/"
         "<int:enrollment_id>/submit/",
@@ -37,12 +47,14 @@ urlpatterns = [
         name="student_assessment_submit",
     ),
 
-    # Teacher submissions and marking
+    # Teacher submissions and bulk marking
     path(
         "assessments/<int:assessment_id>/submissions/",
         views.teacher_assessment_submissions,
         name="teacher_assessment_submissions",
     ),
+
+    # Retained single-student marking route
     path(
         "assessments/<int:assessment_id>/enrollments/"
         "<int:enrollment_id>/mark/",

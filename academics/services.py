@@ -1,3 +1,4 @@
+
 from decimal import Decimal, ROUND_HALF_UP
 
 from django.core.exceptions import ValidationError
@@ -28,9 +29,7 @@ def create_assessment(
     created_by,
 ):
     if assessment_type not in Assessment.MAX_MARKS:
-        raise ValidationError(
-            "Invalid assessment type."
-        )
+        raise ValidationError("Invalid assessment type.")
 
     if Assessment.objects.filter(
         offering=offering,
@@ -55,17 +54,33 @@ def create_assessment(
 
 @transaction.atomic
 def publish_assessment(*, assessment):
+    """
+    Publish an assessment and record its first publication timestamp.
+
+    The original timestamp is preserved if the service is called again.
+    """
+
+    assessment = Assessment.objects.select_for_update().get(
+        pk=assessment.pk
+    )
+
     if assessment.is_published:
         return assessment
 
+    now = timezone.now()
+
     assessment.is_published = True
 
-    assessment.save(
-        update_fields=[
-            "is_published",
-            "updated_at",
-        ]
-    )
+    update_fields = [
+        "is_published",
+        "updated_at",
+    ]
+
+    if assessment.published_at is None:
+        assessment.published_at = now
+        update_fields.append("published_at")
+
+    assessment.save(update_fields=update_fields)
 
     return assessment
 
@@ -78,6 +93,10 @@ def submit_assessment(
     answer_text,
     attachment=None,
 ):
+    assessment = Assessment.objects.select_for_update().get(
+        pk=assessment.pk
+    )
+
     if not assessment.is_published:
         raise ValidationError(
             "This assessment is not available for submission."
@@ -93,10 +112,7 @@ def submit_assessment(
             "Only active unit enrolments can submit assessments."
         )
 
-    if (
-        assessment.due_date
-        and timezone.now() > assessment.due_date
-    ):
+    if assessment.due_date and timezone.now() > assessment.due_date:
         raise ValidationError(
             "The submission deadline has passed."
         )
@@ -119,10 +135,32 @@ def submit_assessment(
         submission.attachment = attachment
 
     submission.submitted_at = timezone.now()
-
     submission.save()
 
     return submission
+
+
+def _validate_marks(marks, maximum):
+    if marks in (None, ""):
+        raise ValidationError("Enter the marks awarded.")
+
+    try:
+        marks = Decimal(str(marks))
+    except Exception:
+        raise ValidationError("Enter a valid mark.")
+
+    if not marks.is_finite():
+        raise ValidationError("Enter a valid mark.")
+
+    if marks < Decimal("0"):
+        raise ValidationError("Marks cannot be negative.")
+
+    if marks > maximum:
+        raise ValidationError(
+            f"Marks must be between 0 and {maximum}."
+        )
+
+    return marks
 
 
 @transaction.atomic
@@ -133,45 +171,139 @@ def mark_submission(
     feedback,
     marked_by,
 ):
+    submission = (
+        AssessmentSubmission.objects.select_for_update()
+        .select_related("assessment")
+        .get(pk=submission.pk)
+    )
+
     if not submission.assessment.is_published:
         raise ValidationError(
             "Only published assessments can be marked."
         )
 
-    if marked_by is None:
+    if not marked_by:
         raise ValidationError(
             "The teacher marking this submission must be identified."
         )
 
-    if marks is None:
+    if not submission.submitted_at:
         raise ValidationError(
-            "Enter the marks awarded."
+            "Only submitted work can be marked."
         )
 
-    marks = Decimal(str(marks))
-
-    maximum = Decimal(
-        str(submission.assessment.max_marks)
-    )
-
-    if marks < Decimal("0"):
-        raise ValidationError(
-            "Marks cannot be negative."
-        )
-
-    if marks > maximum:
-        raise ValidationError(
-            f"Marks must be between 0 and {maximum}."
-        )
+    maximum = Decimal(str(submission.assessment.max_marks))
+    marks = _validate_marks(marks, maximum)
 
     submission.marks = marks
-    submission.feedback = feedback
+    submission.feedback = feedback or ""
     submission.marked_by = marked_by
+
+    # Update this timestamp whenever marks are saved or corrected.
     submission.marked_at = timezone.now()
 
     submission.save()
 
     return submission
+
+
+@transaction.atomic
+def mark_submissions_bulk(
+    *,
+    assessment,
+    entries,
+    marked_by,
+):
+    """
+    Mark multiple submitted students in one database transaction.
+
+    entries must contain dictionaries with:
+        submission_id
+        marks
+        feedback
+    """
+
+    assessment = Assessment.objects.select_for_update().get(
+        pk=assessment.pk
+    )
+
+    if not assessment.is_published:
+        raise ValidationError(
+            "Only published assessments can be marked."
+        )
+
+    if not marked_by:
+        raise ValidationError(
+            "The teacher marking these submissions must be identified."
+        )
+
+    if not entries:
+        raise ValidationError("There are no submissions to mark.")
+
+    submission_ids = [
+        entry["submission_id"]
+        for entry in entries
+    ]
+
+    if len(submission_ids) != len(set(submission_ids)):
+        raise ValidationError(
+            "A submission was included more than once."
+        )
+
+    submissions = list(
+        AssessmentSubmission.objects.select_for_update()
+        .select_related("assessment", "unit_enrollment")
+        .filter(
+            assessment=assessment,
+            pk__in=submission_ids,
+            submitted_at__isnull=False,
+            unit_enrollment__status=UnitEnrollment.Status.ACTIVE,
+        )
+    )
+
+    submission_map = {
+        submission.pk: submission
+        for submission in submissions
+    }
+
+    if len(submission_map) != len(submission_ids):
+        raise ValidationError(
+            "One or more submissions are no longer available for marking. "
+            "Refresh the page and try again."
+        )
+
+    maximum = Decimal(str(assessment.max_marks))
+    now = timezone.now()
+
+    validated_entries = []
+
+    # Validate the complete batch before saving anything.
+    for entry in entries:
+        submission = submission_map[entry["submission_id"]]
+
+        marks = _validate_marks(
+            entry.get("marks"),
+            maximum,
+        )
+
+        validated_entries.append({
+            "submission": submission,
+            "marks": marks,
+            "feedback": entry.get("feedback", ""),
+        })
+
+    # Save only after all entries pass validation.
+    for entry in validated_entries:
+        submission = entry["submission"]
+
+        submission.marks = entry["marks"]
+        submission.feedback = entry["feedback"]
+        submission.marked_by = marked_by
+        submission.marked_at = now
+
+        submission.save()
+
+    return len(validated_entries)
 
 
 def get_grade_letter(percentage):
@@ -188,15 +320,13 @@ def calculate_unit_grade(enrollment):
     """
     Calculates a student's result using the five fixed assessments.
 
-    Assessment maxima:
-        CAT 1:             5
-        CAT 2:             5
-        Assignment 1:     10
-        Assignment 2:     10
-        Final Examination: 70
+    CAT 1: 5
+    CAT 2: 5
+    Assignment 1: 10
+    Assignment 2: 10
+    Final Examination: 70
 
     Missing assessments and unmarked submissions contribute zero.
-
     A result is final only when all five assessment types have been marked.
     """
 
@@ -222,25 +352,20 @@ def calculate_unit_grade(enrollment):
     ]
 
     rows = []
-
     total_marks = Decimal("0.00")
     completed_count = 0
 
-    for assessment_type in assessment_types:
+    assessment_labels = dict(Assessment.Type.choices)
 
+    for assessment_type in assessment_types:
         maximum = Decimal(
             str(Assessment.MAX_MARKS[assessment_type])
         )
 
-        submission = submission_by_type.get(
-            assessment_type
-        )
+        submission = submission_by_type.get(assessment_type)
 
         if submission and submission.marks is not None:
-            awarded = Decimal(
-                str(submission.marks)
-            )
-
+            awarded = Decimal(str(submission.marks))
             completed_count += 1
             status = "MARKED"
 
@@ -256,9 +381,7 @@ def calculate_unit_grade(enrollment):
 
         rows.append({
             "assessment_type": assessment_type,
-            "assessment_label": dict(
-                Assessment.Type.choices
-            )[assessment_type],
+            "assessment_label": assessment_labels[assessment_type],
             "maximum": maximum,
             "awarded": awarded,
             "status": status,
@@ -270,11 +393,7 @@ def calculate_unit_grade(enrollment):
         rounding=ROUND_HALF_UP,
     )
 
-    percentage = (
-        total_marks / Decimal("100")
-    ) * Decimal("100")
-
-    percentage = percentage.quantize(
+    percentage = total_marks.quantize(
         Decimal("0.01"),
         rounding=ROUND_HALF_UP,
     )

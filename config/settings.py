@@ -152,3 +152,5 @@ STATICFILES_DIRS = [
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+RISK_MODEL_DIR = BASE_DIR / "ml_models"
