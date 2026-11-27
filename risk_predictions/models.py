@@ -1,4 +1,3 @@
-
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -50,10 +49,8 @@ class PredictionModelVersion(models.Model):
 
 class RiskFeatureSnapshot(models.Model):
     """
-    A point-in-time copy of attendance and coursework features.
-
-    This model stores training inputs only. It does not represent
-    a risk prediction or contain a pass/fail outcome.
+    Point-in-time pre-exam feature copy from attendance and coursework.
+    Contains training/inference inputs only; never final exam marks.
     """
 
     unit_enrollment = models.ForeignKey(
@@ -64,7 +61,6 @@ class RiskFeatureSnapshot(models.Model):
     captured_at = models.DateTimeField(default=timezone.now)
     schema_version = models.CharField(max_length=20, default="1")
     features = models.JSONField(default=dict)
-
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -91,7 +87,6 @@ class RiskFeatureSnapshot(models.Model):
             )
 
         required_sections = {"attendance", "coursework"}
-
         if not required_sections.issubset(self.features):
             raise ValidationError(
                 {
@@ -193,7 +188,6 @@ class RiskPrediction(models.Model):
                         )
                     }
                 )
-
         elif (
             self.prediction_method == self.Method.ML
             and self.risk_probability is None

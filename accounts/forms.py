@@ -1,7 +1,29 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import PasswordChangeForm
 
 User = get_user_model()
+
+
+class SimplePasswordChangeForm(PasswordChangeForm):
+    """
+    Allows changing to any non-empty password without complexity or length rules.
+    """
+
+    password_validators = []
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field_name in ("new_password1", "new_password2"):
+            if field_name in self.fields:
+                self.fields[field_name].help_text = ""
+                self.fields[field_name].widget.attrs.pop("minlength", None)
+
+    def clean_new_password1(self):
+        password = self.cleaned_data.get("new_password1")
+        if not password:
+            raise forms.ValidationError("Please enter a password.")
+        return password
 
 
 class FinanceOfficerRegistrationForm(forms.ModelForm):
@@ -14,46 +36,10 @@ class FinanceOfficerRegistrationForm(forms.ModelForm):
             "email",
             "phone_number",
         ]
-
         widgets = {
-            "username": forms.TextInput(attrs={
-                "class": "form-control",
-                "placeholder": "Enter username",
-            }),
-            "first_name": forms.TextInput(attrs={
-                "class": "form-control",
-                "placeholder": "First name",
-            }),
-            "last_name": forms.TextInput(attrs={
-                "class": "form-control",
-                "placeholder": "Last name",
-            }),
-            "email": forms.EmailInput(attrs={
-                "class": "form-control",
-                "placeholder": "Email address",
-            }),
-            "phone_number": forms.TextInput(attrs={
-                "class": "form-control",
-                "placeholder": "Phone number",
-            }),
+            "username": forms.TextInput(attrs={"class": "form-control"}),
+            "first_name": forms.TextInput(attrs={"class": "form-control"}),
+            "last_name": forms.TextInput(attrs={"class": "form-control"}),
+            "email": forms.EmailInput(attrs={"class": "form-control"}),
+            "phone_number": forms.TextInput(attrs={"class": "form-control"}),
         }
-
-    def clean_email(self):
-        email = self.cleaned_data["email"].strip().lower()
-
-        if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError(
-                "An account with this email already exists."
-            )
-
-        return email
-
-    def clean_username(self):
-        username = self.cleaned_data["username"].strip()
-
-        if User.objects.filter(username__iexact=username).exists():
-            raise forms.ValidationError(
-                "This username is already taken."
-            )
-
-        return username

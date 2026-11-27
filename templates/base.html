@@ -6,7 +6,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <meta name="description" content="Uzima School Management System">
 
     <title>{% block title %}Uzima School Management System{% endblock %}</title>
@@ -15,90 +14,105 @@
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
         rel="stylesheet"
     >
-
     <link
         href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
         rel="stylesheet"
     >
-
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
 
     <style>
         :root {
             --uzima-primary: #174ea6;
             --uzima-primary-dark: #103b80;
-            --uzima-sidebar-width: 250px;
-            --uzima-bg: #f5f7fb;
-            --uzima-border: #e8edf3;
+            --uzima-primary-soft: #eef4ff;
+            --uzima-sidebar-width: 248px;
+            --uzima-bg: #f6f8fb;
+            --uzima-surface: #ffffff;
+            --uzima-border: #e6ecf2;
+            --uzima-text: #1e293b;
+            --uzima-muted: #64748b;
         }
 
         body {
             min-height: 100vh;
             background: var(--uzima-bg);
-            color: #263445;
+            color: var(--uzima-text);
+            -webkit-font-smoothing: antialiased;
         }
 
         .top-navbar {
             position: sticky;
             top: 0;
-            min-height: 64px;
+            min-height: 62px;
             z-index: 1030;
+            background: var(--uzima-primary) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
 
         .brand-mark {
-            font-size: 1.25rem;
-            letter-spacing: .5px;
+            font-size: 1.2rem;
+            letter-spacing: 0.04em;
         }
 
         .app-layout {
             display: flex;
-            min-height: calc(100vh - 64px);
+            min-height: calc(100vh - 62px);
         }
 
         .app-sidebar {
             width: var(--uzima-sidebar-width);
             flex: 0 0 var(--uzima-sidebar-width);
-            background: #fff;
+            background: var(--uzima-surface);
             border-right: 1px solid var(--uzima-border);
         }
 
         .sidebar-inner {
-            padding: 1.25rem .85rem;
+            padding: 1.1rem 0.8rem 1.5rem;
         }
 
         .sidebar-label {
-            padding: .8rem .8rem .45rem;
-            color: #8994a3;
-            font-size: .68rem;
+            padding: 0.85rem 0.75rem 0.35rem;
+            color: #94a3b8;
+            font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: .09em;
+            letter-spacing: 0.08em;
             text-transform: uppercase;
+        }
+
+        .sidebar-label:first-child {
+            padding-top: 0.25rem;
         }
 
         .sidebar-link {
             display: flex;
             align-items: center;
-            gap: .8rem;
-            margin: .15rem 0;
-            padding: .72rem .8rem;
-            border-radius: .55rem;
-            color: #526174;
-            font-size: .9rem;
+            gap: 0.7rem;
+            margin: 0.12rem 0;
+            padding: 0.62rem 0.75rem;
+            border-radius: 0.6rem;
+            color: #475569;
+            font-size: 0.88rem;
             font-weight: 500;
             text-decoration: none;
-            transition: background .15s ease, color .15s ease;
+            transition: background 0.15s ease, color 0.15s ease;
         }
 
         .sidebar-link i {
-            width: 20px;
+            width: 18px;
             text-align: center;
-            font-size: 1.05rem;
+            font-size: 1rem;
+            flex-shrink: 0;
         }
 
-        .sidebar-link:hover,
+        .sidebar-link:hover {
+            color: var(--uzima-primary);
+            background: var(--uzima-primary-soft);
+        }
+
         .sidebar-link.active {
             color: var(--uzima-primary);
-            background: #edf4ff;
+            background: var(--uzima-primary-soft);
+            font-weight: 600;
         }
 
         .main-panel {
@@ -108,42 +122,43 @@
         }
 
         .footer {
-            background: #fff;
+            background: var(--uzima-surface);
+            border-color: var(--uzima-border) !important;
         }
 
         .content-card,
         .course-card {
-            border: 1px solid #e9edf2;
-            border-radius: .8rem;
-            background: #fff;
-            box-shadow: 0 2px 8px rgba(20, 40, 70, .035);
+            border: 1px solid var(--uzima-border);
+            border-radius: 0.85rem;
+            background: var(--uzima-surface);
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
         }
 
         .course-card {
             height: 100%;
-            transition: transform .15s ease, box-shadow .15s ease;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
         }
 
         .course-card:hover {
             transform: translateY(-2px);
-            box-shadow: 0 7px 20px rgba(20, 40, 70, .08);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
         }
 
         .course-icon {
-            width: 76px;
-            height: 76px;
+            width: 72px;
+            height: 72px;
             display: flex;
             align-items: center;
             justify-content: center;
             margin: 0 auto 1rem;
             border-radius: 50%;
-            background: #f1f4f8;
-            color: #6b7788;
-            font-size: 2rem;
+            background: #f1f5f9;
+            color: #64748b;
+            font-size: 1.85rem;
         }
 
         .risk-stat {
-            min-height: 110px;
+            min-height: 108px;
         }
 
         .risk-stat h3 {
@@ -174,44 +189,43 @@
         }
 
         .recommendation-item {
-            border-left: 3px solid #174ea6;
+            border-left: 3px solid var(--uzima-primary);
             background: #f8faff;
-            border-radius: .4rem;
-            padding: .9rem 1rem;
+            border-radius: 0.5rem;
+            padding: 0.9rem 1rem;
         }
 
         .small-muted {
-            color: #7b8794;
-            font-size: .82rem;
+            color: var(--uzima-muted);
+            font-size: 0.82rem;
         }
 
         /* APPLICATION MESSAGES */
-
         .app-message {
             display: flex;
             align-items: flex-start;
-            gap: .85rem;
-            padding: .95rem 1rem;
+            gap: 0.8rem;
+            padding: 0.85rem 1rem;
             margin-bottom: 1rem;
             border: 1px solid transparent;
-            border-radius: .75rem;
-            box-shadow: 0 3px 12px rgba(20, 40, 70, .035);
+            border-radius: 0.75rem;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
         }
 
         .app-message-icon {
-            font-size: 1.15rem;
+            font-size: 1.1rem;
             line-height: 1.4;
         }
 
         .app-message-content {
             flex: 1;
             min-width: 0;
-            font-size: .92rem;
+            font-size: 0.9rem;
         }
 
         .app-message .btn-close {
-            padding: .35rem;
-            margin-top: .2rem;
+            padding: 0.35rem;
+            margin-top: 0.15rem;
         }
 
         .app-message-success {
@@ -247,8 +261,8 @@
         @media (min-width: 992px) {
             .app-sidebar.offcanvas-lg {
                 position: sticky;
-                top: 64px;
-                height: calc(100vh - 64px);
+                top: 62px;
+                height: calc(100vh - 62px);
                 overflow-y: auto;
                 visibility: visible !important;
                 transform: none !important;
@@ -257,8 +271,8 @@
 
         @media (max-width: 991.98px) {
             .app-sidebar {
-                width: 280px;
-                flex-basis: 280px;
+                width: 272px;
+                flex-basis: 272px;
             }
 
             .main-panel {
@@ -273,13 +287,12 @@
 <body>
 
     <!-- TOP NAVIGATION -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary top-navbar shadow-sm">
-
+    <nav class="navbar navbar-expand-lg navbar-dark top-navbar shadow-sm">
         <div class="container-fluid px-3 px-lg-4">
 
             {% if request.user.is_authenticated %}
                 <button
-                    class="navbar-toggler me-2 d-lg-none"
+                    class="navbar-toggler me-2 d-lg-none border-0"
                     type="button"
                     data-bs-toggle="offcanvas"
                     data-bs-target="#appSidebar"
@@ -291,25 +304,23 @@
             {% endif %}
 
             <a
-                class="navbar-brand fw-bold brand-mark"
+                class="navbar-brand fw-bold brand-mark d-flex align-items-center"
                 href="{% if request.user.is_authenticated %}{% url 'dashboards:home' %}{% else %}{% url 'public_home' %}{% endif %}"
             >
-                <i class="bi bi-mortarboard-fill me-1"></i>
+                <i class="bi bi-mortarboard-fill me-2"></i>
                 UZIMA
             </a>
 
             {% if request.user.is_authenticated %}
-
                 <div class="ms-auto d-flex align-items-center gap-3 text-white">
 
-                    <span class="small d-none d-sm-inline">
+                    <span class="small d-none d-sm-inline fw-medium">
                         {{ request.user.get_full_name|default:request.user.username }}
                     </span>
 
                     <div class="dropdown">
-
                         <button
-                            class="btn btn-sm btn-outline-light dropdown-toggle"
+                            class="btn btn-sm btn-light text-primary fw-semibold dropdown-toggle rounded-3 px-3"
                             type="button"
                             data-bs-toggle="dropdown"
                             aria-expanded="false"
@@ -318,46 +329,38 @@
                             Account
                         </button>
 
-                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 mt-2">
                             <li>
-                                <span class="dropdown-item-text small text-muted">
+                                <span class="dropdown-item-text small fw-semibold text-dark">
                                     {{ request.user.get_full_name|default:request.user.username }}
                                 </span>
                             </li>
-
                             <li>
                                 <span class="dropdown-item-text small text-muted">
                                     {{ request.user.get_role_display }}
                                 </span>
                             </li>
-
                             <li><hr class="dropdown-divider"></li>
-
                             <li>
-                                <a class="dropdown-item" href="{% url 'accounts:profile' %}">
+                                <a class="dropdown-item rounded-2" href="{% url 'accounts:profile' %}">
                                     <i class="bi bi-person me-2"></i>
                                     My Profile
                                 </a>
                             </li>
-
                             <li><hr class="dropdown-divider"></li>
-
                             <li>
                                 <form method="post" action="{% url 'accounts:logout' %}">
                                     {% csrf_token %}
-                                    <button type="submit" class="dropdown-item text-danger">
+                                    <button type="submit" class="dropdown-item text-danger rounded-2">
                                         <i class="bi bi-box-arrow-right me-2"></i>
                                         Logout
                                     </button>
                                 </form>
                             </li>
-
                         </ul>
                     </div>
 
                 </div>
-
             {% endif %}
 
         </div>
@@ -374,10 +377,8 @@
                 tabindex="-1"
                 id="appSidebar"
             >
-
                 <div class="offcanvas-header d-lg-none border-bottom">
-                    <h5 class="offcanvas-title fw-bold">UZIMA MENU</h5>
-
+                    <h6 class="offcanvas-title fw-bold mb-0">UZIMA MENU</h6>
                     <button
                         type="button"
                         class="btn-close"
@@ -396,7 +397,7 @@
                         class="sidebar-link {% if request.resolver_match.namespace == 'dashboards' %}active{% endif %}"
                     >
                         <i class="bi bi-grid"></i>
-                        Dashboard
+                        <span>Dashboard</span>
                     </a>
 
                     <!-- ADMINISTRATOR MENU -->
@@ -409,23 +410,7 @@
                             class="sidebar-link {% if request.resolver_match.namespace == 'school' %}active{% endif %}"
                         >
                             <i class="bi bi-building-gear"></i>
-                            <span>School Management</span>
-                        </a>
-
-                        <a
-                            href="{% url 'school:course_list' %}"
-                            class="sidebar-link {% if request.resolver_match.namespace == 'school' and request.resolver_match.url_name == 'course_list' or request.resolver_match.url_name == 'course_create' or request.resolver_match.url_name == 'course_update' or request.resolver_match.url_name == 'course_delete' %}active{% endif %}"
-                        >
-                            <i class="bi bi-mortarboard"></i>
-                            <span>Manage Courses</span>
-                        </a>
-
-                        <a
-                            href="{% url 'school:course_unit_list' %}"
-                            class="sidebar-link {% if request.resolver_match.url_name == 'course_unit_list' or request.resolver_match.url_name == 'course_unit_create' or request.resolver_match.url_name == 'course_unit_update' or request.resolver_match.url_name == 'course_unit_delete' %}active{% endif %}"
-                        >
-                            <i class="bi bi-journal-bookmark"></i>
-                            <span>Manage Course Units</span>
+                            <span>School Setup</span>
                         </a>
 
                         <a
@@ -441,7 +426,7 @@
                             class="sidebar-link {% if request.resolver_match.namespace == 'students' %}active{% endif %}"
                         >
                             <i class="bi bi-people"></i>
-                            Students
+                            <span>Students</span>
                         </a>
 
                         <a
@@ -449,7 +434,7 @@
                             class="sidebar-link {% if request.resolver_match.namespace == 'teachers' and request.resolver_match.url_name == 'list' %}active{% endif %}"
                         >
                             <i class="bi bi-person-badge"></i>
-                            Teachers
+                            <span>Teachers</span>
                         </a>
 
                         <a
@@ -457,10 +442,8 @@
                             class="sidebar-link {% if request.resolver_match.namespace == 'teachers' and request.resolver_match.url_name == 'assignments' %}active{% endif %}"
                         >
                             <i class="bi bi-journal-check"></i>
-                            Teaching Assignments
+                            <span>Teaching Assignments</span>
                         </a>
-
-                        
 
                         <div class="sidebar-label">Academic monitoring</div>
 
@@ -469,7 +452,7 @@
                             class="sidebar-link {% if request.resolver_match.namespace == 'attendance' %}active{% endif %}"
                         >
                             <i class="bi bi-calendar-check"></i>
-                            Attendance Monitoring
+                            <span>Attendance Monitoring</span>
                         </a>
 
                         <a
@@ -477,7 +460,7 @@
                             class="sidebar-link {% if request.resolver_match.namespace == 'risk_predictions' %}active{% endif %}"
                         >
                             <i class="bi bi-graph-up-arrow"></i>
-                            Risk Monitoring
+                            <span>Risk Monitoring</span>
                         </a>
 
                         <div class="sidebar-label">Finance management</div>
@@ -487,7 +470,7 @@
                             class="sidebar-link {% if request.resolver_match.namespace == 'finance' %}active{% endif %}"
                         >
                             <i class="bi bi-cash-stack"></i>
-                            Finance Dashboard
+                            <span>Finance Dashboard</span>
                         </a>
 
                         <div class="sidebar-label">Reporting and analysis</div>
@@ -497,7 +480,7 @@
                             class="sidebar-link {% if request.resolver_match.namespace == 'reports' %}active{% endif %}"
                         >
                             <i class="bi bi-file-earmark-bar-graph"></i>
-                            Reports Centre
+                            <span>Reports Centre</span>
                         </a>
 
                     <!-- FINANCE OFFICER MENU -->
@@ -510,7 +493,7 @@
                             class="sidebar-link {% if request.resolver_match.namespace == 'finance' and request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
                         >
                             <i class="bi bi-speedometer2"></i>
-                            Finance Dashboard
+                            <span>Finance Dashboard</span>
                         </a>
 
                         <a
@@ -518,7 +501,7 @@
                             class="sidebar-link {% if request.resolver_match.url_name == 'student_search' or request.resolver_match.url_name == 'student_account' or request.resolver_match.url_name == 'student_statement' %}active{% endif %}"
                         >
                             <i class="bi bi-search"></i>
-                            Search Student Accounts
+                            <span>Search Student Accounts</span>
                         </a>
 
                         <a
@@ -526,7 +509,7 @@
                             class="sidebar-link {% if request.resolver_match.url_name == 'invoice_create' %}active{% endif %}"
                         >
                             <i class="bi bi-file-earmark-plus"></i>
-                            Issue Invoice
+                            <span>Issue Invoice</span>
                         </a>
 
                         <a
@@ -534,7 +517,7 @@
                             class="sidebar-link {% if request.resolver_match.url_name == 'adjustment_create' %}active{% endif %}"
                         >
                             <i class="bi bi-sliders"></i>
-                            Account Adjustments
+                            <span>Account Adjustments</span>
                         </a>
 
                         <div class="sidebar-label">Financial reports</div>
@@ -544,7 +527,7 @@
                             class="sidebar-link {% if request.resolver_match.namespace == 'reports' %}active{% endif %}"
                         >
                             <i class="bi bi-file-earmark-bar-graph"></i>
-                            Reports Centre
+                            <span>Reports Centre</span>
                         </a>
 
                     <!-- TEACHER MENU -->
@@ -554,18 +537,37 @@
 
                         <a
                             href="{% url 'teachers:units' %}"
-                            class="sidebar-link {% if request.resolver_match.namespace == 'teachers' or request.resolver_match.namespace == 'attendance' or request.resolver_match.namespace == 'academics' %}active{% endif %}"
+                            class="sidebar-link {% if request.resolver_match.namespace == 'teachers' or request.resolver_match.namespace == 'attendance' or request.resolver_match.url_name == 'teacher_unit_assessments' %}active{% endif %}"
                         >
                             <i class="bi bi-journals"></i>
-                            My Teaching Units
+                            <span>My Teaching Units</span>
                         </a>
+
+                        {% if offering %}
+                            <a
+                                href="{% url 'academics:teacher_unit_gradebook' offering.pk %}"
+                                class="sidebar-link {% if request.resolver_match.url_name == 'teacher_unit_gradebook' %}active{% endif %}"
+                            >
+                                <i class="bi bi-table"></i>
+                                <span>Gradebook</span>
+                            </a>
+                        {% else %}
+                            <a
+                                href="{% url 'teachers:units' %}"
+                                class="sidebar-link {% if request.resolver_match.url_name == 'teacher_unit_gradebook' %}active{% endif %}"
+                                title="Select a unit to view its Gradebook"
+                            >
+                                <i class="bi bi-table"></i>
+                                <span>Gradebook</span>
+                            </a>
+                        {% endif %}
 
                         <a
                             href="{% url 'risk_predictions:teacher_dashboard' %}"
                             class="sidebar-link {% if request.resolver_match.namespace == 'risk_predictions' %}active{% endif %}"
                         >
                             <i class="bi bi-shield-check"></i>
-                            Student Risk
+                            <span>Student Risk</span>
                         </a>
 
                         <div class="sidebar-label">Teaching reports</div>
@@ -575,7 +577,7 @@
                             class="sidebar-link {% if request.resolver_match.namespace == 'reports' %}active{% endif %}"
                         >
                             <i class="bi bi-file-earmark-bar-graph"></i>
-                            Reports Centre
+                            <span>Reports Centre</span>
                         </a>
 
                     <!-- STUDENT MENU -->
@@ -588,15 +590,34 @@
                             class="sidebar-link {% if request.resolver_match.namespace == 'students' %}active{% endif %}"
                         >
                             <i class="bi bi-journals"></i>
-                            My Course Units
+                            <span>My Course Units</span>
                         </a>
+
+                        {% if enrollment %}
+                            <a
+                                href="{% url 'academics:student_unit_gradebook' enrollment.pk %}"
+                                class="sidebar-link {% if request.resolver_match.url_name == 'student_unit_gradebook' %}active{% endif %}"
+                            >
+                                <i class="bi bi-table"></i>
+                                <span>Gradebook</span>
+                            </a>
+                        {% else %}
+                            <a
+                                href="{% url 'students:my_units' %}"
+                                class="sidebar-link {% if request.resolver_match.url_name == 'student_unit_gradebook' %}active{% endif %}"
+                                title="Select a course unit to view your Gradebook"
+                            >
+                                <i class="bi bi-table"></i>
+                                <span>Gradebook</span>
+                            </a>
+                        {% endif %}
 
                         <a
                             href="{% url 'attendance:student_attendance' %}"
                             class="sidebar-link {% if request.resolver_match.namespace == 'attendance' %}active{% endif %}"
                         >
                             <i class="bi bi-calendar-check"></i>
-                            My Attendance
+                            <span>My Attendance</span>
                         </a>
 
                         <a
@@ -604,7 +625,7 @@
                             class="sidebar-link {% if request.resolver_match.namespace == 'risk_predictions' %}active{% endif %}"
                         >
                             <i class="bi bi-graph-up"></i>
-                            My Academic Progress
+                            <span>My Academic Progress</span>
                         </a>
 
                         <div class="sidebar-label">My finances</div>
@@ -614,7 +635,7 @@
                             class="sidebar-link {% if request.resolver_match.namespace == 'finance' %}active{% endif %}"
                         >
                             <i class="bi bi-receipt"></i>
-                            Fee Statement
+                            <span>Fee Statement</span>
                         </a>
 
                         <div class="sidebar-label">My reports</div>
@@ -624,7 +645,7 @@
                             class="sidebar-link {% if request.resolver_match.namespace == 'reports' %}active{% endif %}"
                         >
                             <i class="bi bi-file-earmark-bar-graph"></i>
-                            Reports Centre
+                            <span>Reports Centre</span>
                         </a>
 
                     {% endif %}
@@ -636,7 +657,7 @@
                         class="sidebar-link {% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'profile' %}active{% endif %}"
                     >
                         <i class="bi bi-person-circle"></i>
-                        My Profile
+                        <span>My Profile</span>
                     </a>
 
                 </div>
@@ -652,9 +673,7 @@
                 <!-- DJANGO MESSAGES -->
                 {% if messages %}
                     <div class="app-messages" aria-live="polite" aria-atomic="false">
-
                         {% for message in messages %}
-
                             <div
                                 class="app-message
                                 {% if 'success' in message.tags %}app-message-success
@@ -664,7 +683,6 @@
                                 {% else %}app-message-info{% endif %}"
                                 role="alert"
                             >
-
                                 <div class="app-message-icon">
                                     {% if 'success' in message.tags %}
                                         <i class="bi bi-check-circle-fill"></i>
@@ -689,11 +707,8 @@
                                     data-bs-dismiss="alert"
                                     aria-label="Dismiss notification"
                                 ></button>
-
                             </div>
-
                         {% endfor %}
-
                     </div>
                 {% endif %}
 
@@ -703,8 +718,7 @@
 
             <footer class="footer border-top py-3 px-3 px-lg-4 mt-auto">
                 <span class="text-muted small">
-                    &copy; {% now "Y" %} Uzima School Management System.
-                    All rights reserved.
+                    &copy; {% now "Y" %} Uzima School Management System. All rights reserved.
                 </span>
             </footer>
 

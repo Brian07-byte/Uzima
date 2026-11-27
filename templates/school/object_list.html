@@ -1,142 +1,152 @@
-
 {% extends "base.html" %}
 
-{% block title %}{{ page_title }} | Uzima{% endblock %}
+{% block title %}{{ page_title }} — Uzima{% endblock %}
 
 {% block content %}
+<div class="container-fluid py-4 px-3 px-md-4" style="max-width: 1200px;">
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <!-- Quick Flow Strip -->
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3 small">
+    <a href="{% url 'school:dashboard' %}" class="btn btn-sm btn-light border rounded-pill px-3">
+      ← School Flow
+    </a>
+    <a href="{% url 'school:academic_year_list' %}" class="btn btn-sm {% if 'Academic Year' in page_title %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill px-3">
+      1. Academic Year
+    </a>
+    <span class="text-muted">→</span>
+    <a href="{% url 'school:course_list' %}" class="btn btn-sm {% if 'Course' in page_title and 'Unit' not in page_title and 'Offering' not in page_title %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill px-3">
+      2. Courses
+    </a>
+    <span class="text-muted">→</span>
+    <a href="{% url 'school:course_unit_list' %}" class="btn btn-sm {% if 'Course Unit' in page_title and 'Offering' not in page_title %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill px-3">
+      3. Units
+    </a>
+    <span class="text-muted">→</span>
+    <a href="{% url 'school:semester_list' %}" class="btn btn-sm {% if 'Semester' in page_title %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill px-3">
+      4. Semesters
+    </a>
+    <span class="text-muted">→</span>
+    <a href="{% url 'school:offering_list' %}" class="btn btn-sm {% if 'Offering' in page_title %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill px-3">
+      5. Unit Linking
+    </a>
+  </div>
 
+  <!-- Page Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-        <h4 class="fw-bold mb-1">{{ page_title }}</h4>
-        <p class="text-muted mb-0">
-            View and manage {{ page_title|lower }}.
-        </p>
+      <h2 class="fw-bold mb-1 text-dark">{{ page_title }}</h2>
+      <p class="text-muted mb-0">Manage {{ page_title|lower }} records.</p>
     </div>
 
-    <div class="d-flex flex-wrap gap-2">
-        <a href="{% url 'school:dashboard' %}"
-           class="btn btn-outline-secondary btn-sm">
-            ← School Dashboard
+    <div class="d-flex align-items-center gap-2">
+      <input
+        type="search"
+        id="tableFilterInput"
+        class="form-control rounded-3"
+        placeholder="Quick search..."
+        style="width: 210px;"
+      >
+      {% if create_url %}
+        <a href="{% url create_url %}" class="btn btn-primary rounded-3 px-3">
+          + Add {{ page_title }}
         </a>
-
-        <a href="{% url create_url %}"
-           class="btn btn-primary btn-sm">
-            + Add {{ page_title|slice:":-1" }}
-        </a>
+      {% endif %}
     </div>
+  </div>
 
-</div>
-
-<div class="card border-0 shadow-sm">
-
-    <div class="card-header bg-white py-3">
-        <div class="d-flex justify-content-between align-items-center">
-            <h6 class="fw-bold mb-0">{{ page_title }} Records</h6>
-            <span class="badge text-bg-light">
-                {{ paginator.count }} record(s)
-            </span>
-        </div>
-    </div>
-
-    <div class="card-body p-0">
-
-        <div class="table-responsive">
-
-            <table class="table table-hover align-middle mb-0">
-
-                <thead class="table-light">
-                    <tr>
-                        {% for header in table_headers %}
-                            <th class="text-nowrap">{{ header }}</th>
-                        {% endfor %}
-                        <th class="text-end">Actions</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    {% for row in table_rows %}
-
-                        <tr>
-                            {% for cell in row.cells %}
-                                <td>{{ cell }}</td>
-                            {% endfor %}
-
-                            <td class="text-end text-nowrap">
-
-                                <a href="{% url row.edit_url row.pk %}"
-                                   class="btn btn-sm btn-outline-primary">
-                                    Edit
-                                </a>
-
-                                <a href="{% url row.delete_url row.pk %}"
-                                   class="btn btn-sm btn-outline-danger">
-                                    Delete
-                                </a>
-
-                            </td>
-                        </tr>
-
-                    {% empty %}
-
-                        <tr>
-                            <td colspan="20" class="text-center py-5">
-                                <div class="text-muted mb-2">
-                                    No {{ page_title|lower }} have been added yet.
-                                </div>
-
-                                <a href="{% url create_url %}"
-                                   class="btn btn-primary btn-sm">
-                                    Add First Record
-                                </a>
-                            </td>
-                        </tr>
-
-                    {% endfor %}
-
-                </tbody>
-
-            </table>
-
-        </div>
-
+  <!-- Table Card -->
+  <div class="card border-0 shadow-sm rounded-4">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" id="schoolDataTable">
+        <thead class="table-light">
+          <tr>
+            {% for header in table_headers %}
+              <th class="py-3 px-3 fw-semibold text-secondary small text-uppercase">{{ header }}</th>
+            {% endfor %}
+            <th class="py-3 px-3 fw-semibold text-secondary small text-uppercase text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in table_rows %}
+            <tr>
+              {% for cell in row.cells %}
+                <td class="py-3 px-3">
+                  {% if cell == "Active" or cell == "Yes" %}
+                    <span class="badge bg-success-subtle text-success rounded-pill px-2.5 py-1">{{ cell }}</span>
+                  {% elif cell == "Inactive" or cell == "No" %}
+                    <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2.5 py-1">{{ cell }}</span>
+                  {% else %}
+                    {{ cell }}
+                  {% endif %}
+                </td>
+              {% endfor %}
+              <td class="py-3 px-3 text-end text-nowrap">
+                {% if row.edit_url %}
+                  <a href="{% url row.edit_url row.pk %}" class="btn btn-sm btn-outline-primary rounded-3 me-1">
+                    Edit
+                  </a>
+                {% endif %}
+                {% if row.delete_url %}
+                  <a href="{% url row.delete_url row.pk %}" class="btn btn-sm btn-outline-danger rounded-3">
+                    Delete
+                  </a>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="{{ table_headers|length|add:1 }}" class="text-center py-5 text-muted">
+                No {{ page_title|lower }} found yet.
+                {% if create_url %}
+                  <div class="mt-2">
+                    <a href="{% url create_url %}" class="btn btn-sm btn-primary rounded-3 px-3">
+                      + Create first {{ page_title }}
+                    </a>
+                  </div>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
 
     {% if is_paginated %}
-        <div class="card-footer bg-white">
-            <nav aria-label="Pagination">
-                <ul class="pagination pagination-sm justify-content-end mb-0">
-
-                    {% if page_obj.has_previous %}
-                        <li class="page-item">
-                            <a class="page-link"
-                               href="?page={{ page_obj.previous_page_number }}">
-                                Previous
-                            </a>
-                        </li>
-                    {% endif %}
-
-                    <li class="page-item disabled">
-                        <span class="page-link">
-                            Page {{ page_obj.number }} of {{ paginator.num_pages }}
-                        </span>
-                    </li>
-
-                    {% if page_obj.has_next %}
-                        <li class="page-item">
-                            <a class="page-link"
-                               href="?page={{ page_obj.next_page_number }}">
-                                Next
-                            </a>
-                        </li>
-                    {% endif %}
-
-                </ul>
-            </nav>
+      <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center py-3 px-4">
+        <span class="small text-muted">
+          Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+        </span>
+        <div class="d-flex gap-2">
+          {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}" class="btn btn-sm btn-outline-secondary rounded-3">
+              ← Previous
+            </a>
+          {% endif %}
+          {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}" class="btn btn-sm btn-outline-secondary rounded-3">
+              Next →
+            </a>
+          {% endif %}
         </div>
+      </div>
     {% endif %}
-
+  </div>
 </div>
 
+<script>
+  (function () {
+    const input = document.getElementById("tableFilterInput");
+    const rows = document.querySelectorAll("#schoolDataTable tbody tr");
+    if (!input) return;
+
+    input.addEventListener("input", function () {
+      const q = this.value.toLowerCase().trim();
+      rows.forEach((tr) => {
+        if (tr.querySelector("td[colspan]")) return;
+        const text = tr.textContent.toLowerCase();
+        tr.style.display = text.includes(q) ? "" : "none";
+      });
+    });
+  })();
+</script>
 {% endblock %}

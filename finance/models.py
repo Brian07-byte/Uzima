@@ -69,14 +69,28 @@ class FeeStructure(models.Model):
         ]
 
     def clean(self):
+        errors = {}
+
         if (
             self.semester_id
             and self.academic_year_id
             and self.semester.academic_year_id != self.academic_year_id
         ):
-            raise ValidationError({
-                "semester": "The semester must belong to the selected academic year."
-            })
+            errors["semester"] = (
+                "The semester must belong to the selected academic year."
+            )
+
+        if (
+            self.course_id
+            and self.study_year
+            and self.study_year > self.course.duration_years
+        ):
+            errors["study_year"] = (
+                "Study year cannot exceed the course duration."
+            )
+
+        if errors:
+            raise ValidationError(errors)
 
     def __str__(self):
         return (

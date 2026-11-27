@@ -1,176 +1,300 @@
-
 {% extends "base.html" %}
 
-{% block title %}School Management | Uzima{% endblock %}
+{% block title %}School Management — Uzima{% endblock %}
 
 {% block content %}
+<div class="container-fluid py-4 px-3 px-md-4" style="max-width: 1200px;">
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <!-- Top Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-        <h4 class="fw-bold mb-1">School Management</h4>
-        <p class="text-muted mb-0">
-            Manage the academic structure and programme information.
-        </p>
+      <span class="badge rounded-pill bg-primary-subtle text-primary px-3 py-2 mb-2 fw-semibold">
+        School Setup Flow
+      </span>
+      <h2 class="fw-bold mb-1 text-dark">School Management</h2>
+      <p class="text-muted mb-0">
+        Follow the 6 steps in order: <strong>Academic Year → Courses → Units → Semesters → Unit Linking → Fee Structures</strong>.
+      </p>
     </div>
 
-    <a href="{% url 'dashboards:home' %}" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left"></i> Back to Main Dashboard
-    </a>
-</div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'school:academic_year_create' %}" class="btn btn-primary rounded-3 px-3">
+        + Start Setup
+      </a>
+      <a href="{% url 'finance:fee_structure_create' %}" class="btn btn-outline-primary rounded-3 px-3">
+        + Set Course Fees
+      </a>
+      <a href="{% url 'school:offering_list' %}" class="btn btn-outline-secondary rounded-3 px-3">
+        View Offerings
+      </a>
+    </div>
+  </div>
 
-<!-- Academic status -->
-<div class="row g-3 mb-4">
+  <!-- Current Active Context Banner -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card-body d-flex justify-content-between align-items-center p-3 px-4">
+          <div>
+            <div class="small text-uppercase fw-semibold text-muted">Current Academic Year</div>
+            <div class="fs-5 fw-bold text-dark mt-1">
+              {% if current_academic_year %}
+                {{ current_academic_year.name }}
+              {% else %}
+                <span class="text-warning">Not set yet</span>
+              {% endif %}
+            </div>
+          </div>
+          <a href="{% url 'school:academic_year_list' %}" class="btn btn-sm btn-light border rounded-3">
+            Manage
+          </a>
+        </div>
+      </div>
+    </div>
 
     <div class="col-md-6">
-        <div class="school-status-card">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <small class="text-muted">Current Academic Year</small>
-                    <h5 class="fw-bold mb-0 mt-1">
-                        {% if current_academic_year %}
-                            {{ current_academic_year.name }}
-                        {% else %}
-                            Not configured
-                        {% endif %}
-                    </h5>
-                </div>
-                <div class="school-status-icon">📅</div>
+      <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card-body d-flex justify-content-between align-items-center p-3 px-4">
+          <div>
+            <div class="small text-uppercase fw-semibold text-muted">Current Semester</div>
+            <div class="fs-5 fw-bold text-dark mt-1">
+              {% if current_semester %}
+                {{ current_semester.name }} <span class="text-muted fs-6 fw-normal">({{ current_semester.academic_year.name }})</span>
+              {% else %}
+                <span class="text-warning">Not set yet</span>
+              {% endif %}
             </div>
+          </div>
+          <a href="{% url 'school:semester_list' %}" class="btn btn-sm btn-light border rounded-3">
+            Manage
+          </a>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6-Step Guided Wizard Bar -->
+  <div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-3 p-md-4">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom">
+        <div class="d-flex flex-wrap align-items-center gap-2" id="setup-steps">
+          <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 step-pill active" data-step="1">
+            1. Academic Year
+          </button>
+          <span class="text-muted fw-bold">→</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 step-pill" data-step="2">
+            2. Courses
+          </button>
+          <span class="text-muted fw-bold">→</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 step-pill" data-step="3">
+            3. Units
+          </button>
+          <span class="text-muted fw-bold">→</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 step-pill" data-step="4">
+            4. Semesters
+          </button>
+          <span class="text-muted fw-bold">→</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 step-pill" data-step="5">
+            5. Unit Linking
+          </button>
+          <span class="text-muted fw-bold">→</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 step-pill" data-step="6">
+            6. Fee Structures
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 1 -->
+      <div class="step-panel" data-step-panel="1">
+        <div class="row align-items-center g-3">
+          <div class="col-md-8">
+            <h5 class="fw-bold mb-1">Step 1: Academic Year</h5>
+            <p class="text-muted mb-0">
+              Select or create the academic year (e.g., <code>2025</code>, <code>2026</code>, <code>2027</code>) and set start/end dates.
+            </p>
+          </div>
+          <div class="col-md-4 text-md-end d-flex flex-wrap justify-content-md-end gap-2">
+            <a href="{% url 'school:academic_year_create' %}" class="btn btn-primary rounded-3">+ Add Year</a>
+            <a href="{% url 'school:academic_year_list' %}" class="btn btn-light border rounded-3">List ({{ academic_year_count }})</a>
+            <button type="button" class="btn btn-dark rounded-3 next-step-btn" data-next="2">Next →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step-panel d-none" data-step-panel="2">
+        <div class="row align-items-center g-3">
+          <div class="col-md-8">
+            <h5 class="fw-bold mb-1">Step 2: Courses</h5>
+            <p class="text-muted mb-0">
+              Create academic programmes or courses (e.g., <code>DBIT</code>, <code>BSE</code>) and specify duration in years. You can also auto-generate default fees on save.
+            </p>
+          </div>
+          <div class="col-md-4 text-md-end d-flex flex-wrap justify-content-md-end gap-2">
+            <a href="{% url 'school:course_create' %}" class="btn btn-primary rounded-3">+ Add Course</a>
+            <a href="{% url 'school:course_list' %}" class="btn btn-light border rounded-3">List ({{ course_count }})</a>
+            <button type="button" class="btn btn-dark rounded-3 next-step-btn" data-next="3">Next →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step-panel d-none" data-step-panel="3">
+        <div class="row align-items-center g-3">
+          <div class="col-md-8">
+            <h5 class="fw-bold mb-1">Step 3: Course Units</h5>
+            <p class="text-muted mb-0">
+              Add units/modules with unit codes, names, and credit hours.
+            </p>
+          </div>
+          <div class="col-md-4 text-md-end d-flex flex-wrap justify-content-md-end gap-2">
+            <a href="{% url 'school:course_unit_create' %}" class="btn btn-primary rounded-3">+ Add Unit</a>
+            <a href="{% url 'school:course_unit_list' %}" class="btn btn-light border rounded-3">List ({{ course_unit_count }})</a>
+            <button type="button" class="btn btn-dark rounded-3 next-step-btn" data-next="4">Next →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="step-panel d-none" data-step-panel="4">
+        <div class="row align-items-center g-3">
+          <div class="col-md-8">
+            <h5 class="fw-bold mb-1">Step 4: Semesters</h5>
+            <p class="text-muted mb-0">
+              Pick the academic year and semester (e.g., <code>Semester 1</code>, <code>Semester 2</code>) within the year's dates.
+            </p>
+          </div>
+          <div class="col-md-4 text-md-end d-flex flex-wrap justify-content-md-end gap-2">
+            <a href="{% url 'school:semester_create' %}" class="btn btn-primary rounded-3">+ Add Semester</a>
+            <a href="{% url 'school:semester_list' %}" class="btn btn-light border rounded-3">List ({{ semester_count }})</a>
+            <button type="button" class="btn btn-dark rounded-3 next-step-btn" data-next="5">Next →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 5 -->
+      <div class="step-panel d-none" data-step-panel="5">
+        <div class="row align-items-center g-3">
+          <div class="col-md-8">
+            <h5 class="fw-bold mb-1">Step 5: Unit Linking / Offering</h5>
+            <p class="text-muted mb-0">
+              Link each course to its units for a specific academic year, semester, study year, and planned lessons.
+            </p>
+          </div>
+          <div class="col-md-4 text-md-end d-flex flex-wrap justify-content-md-end gap-2">
+            <a href="{% url 'school:offering_create' %}" class="btn btn-primary rounded-3">+ Link Unit</a>
+            <a href="{% url 'school:offering_list' %}" class="btn btn-light border rounded-3">List ({{ offering_count }})</a>
+            <button type="button" class="btn btn-dark rounded-3 next-step-btn" data-next="6">Next →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 6 -->
+      <div class="step-panel d-none" data-step-panel="6">
+        <div class="row align-items-center g-3">
+          <div class="col-md-8">
+            <h5 class="fw-bold mb-1">Step 6: Course Fee Structures</h5>
+            <p class="text-muted mb-0">
+              Select or create an active fee structure for each course, academic year, semester, and study year so student registration succeeds without missing-fee errors.
+            </p>
+          </div>
+          <div class="col-md-4 text-md-end d-flex flex-wrap justify-content-md-end gap-2">
+            <a href="{% url 'finance:fee_structure_create' %}" class="btn btn-success rounded-3">+ Create / Set Fee</a>
+            <a href="{% url 'finance:dashboard' %}" class="btn btn-light border rounded-3">View Fees ({{ active_fee_structure_count }})</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Cards Grid -->
+  <div class="row g-3">
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card-body p-3">
+          <div class="text-muted small">Academic Years</div>
+          <div class="fs-3 fw-bold my-1">{{ academic_year_count }}</div>
+          <a href="{% url 'school:academic_year_list' %}" class="small text-decoration-none">Open →</a>
+        </div>
+      </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="school-status-card">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <small class="text-muted">Current Semester</small>
-                    <h5 class="fw-bold mb-0 mt-1">
-                        {% if current_semester %}
-                            {{ current_semester.name }}
-                        {% else %}
-                            Not configured
-                        {% endif %}
-                    </h5>
-                </div>
-                <div class="school-status-icon">📚</div>
-            </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card-body p-3">
+          <div class="text-muted small">Courses</div>
+          <div class="fs-3 fw-bold my-1">{{ course_count }}</div>
+          <a href="{% url 'school:course_list' %}" class="small text-decoration-none">Open →</a>
         </div>
+      </div>
     </div>
 
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card-body p-3">
+          <div class="text-muted small">Course Units</div>
+          <div class="fs-3 fw-bold my-1">{{ course_unit_count }}</div>
+          <a href="{% url 'school:course_unit_list' %}" class="small text-decoration-none">Open →</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card-body p-3">
+          <div class="text-muted small">Semesters</div>
+          <div class="fs-3 fw-bold my-1">{{ semester_count }}</div>
+          <a href="{% url 'school:semester_list' %}" class="small text-decoration-none">Open →</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card-body p-3">
+          <div class="text-muted small">Unit Offerings</div>
+          <div class="fs-3 fw-bold my-1">{{ offering_count }}</div>
+          <a href="{% url 'school:offering_list' %}" class="small text-decoration-none">Open →</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card-body p-3">
+          <div class="text-muted small">Active Fees</div>
+          <div class="fs-3 fw-bold my-1">{{ active_fee_structure_count }}</div>
+          <a href="{% url 'finance:fee_structure_create' %}" class="small text-decoration-none">+ Set Fee →</a>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
-<!-- Summary counts -->
-<div class="row g-3 mb-4">
+<script>
+  (function () {
+    const pills = document.querySelectorAll(".step-pill");
+    const panels = document.querySelectorAll(".step-panel");
+    const nextBtns = document.querySelectorAll(".next-step-btn");
 
-    <div class="col-6 col-md">
-        <div class="school-count-card">
-            <small>Academic Years</small>
-            <h3>{{ academic_year_count }}</h3>
-        </div>
-    </div>
+    function activateStep(stepNum) {
+      pills.forEach((pill) => {
+        const isTarget = pill.dataset.step === String(stepNum);
+        pill.classList.toggle("btn-primary", isTarget);
+        pill.classList.toggle("btn-outline-secondary", !isTarget);
+      });
+      panels.forEach((panel) => {
+        panel.classList.toggle("d-none", panel.dataset.stepPanel !== String(stepNum));
+      });
+    }
 
-    <div class="col-6 col-md">
-        <div class="school-count-card">
-            <small>Semesters</small>
-            <h3>{{ semester_count }}</h3>
-        </div>
-    </div>
+    pills.forEach((pill) => {
+      pill.addEventListener("click", () => activateStep(pill.dataset.step));
+    });
 
-    <div class="col-6 col-md">
-        <div class="school-count-card">
-            <small>Courses</small>
-            <h3>{{ course_count }}</h3>
-        </div>
-    </div>
-
-    <div class="col-6 col-md">
-        <div class="school-count-card">
-            <small>Course Units</small>
-            <h3>{{ course_unit_count }}</h3>
-        </div>
-    </div>
-
-    <div class="col-6 col-md">
-        <div class="school-count-card">
-            <small>Unit Offerings</small>
-            <h3>{{ offering_count }}</h3>
-        </div>
-    </div>
-
-</div>
-
-<!-- Management sections -->
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-        <h5 class="fw-bold mb-1">Academic Setup</h5>
-        <p class="text-muted small mb-0">
-            Select an area to manage its records.
-        </p>
-    </div>
-</div>
-
-<div class="row g-3">
-
-    <div class="col-12 col-md-6 col-xl-4">
-        <div class="school-module-card">
-            <div class="school-module-icon">📅</div>
-            <h6>Academic Years</h6>
-            <p>Define academic years, dates and the current academic year.</p>
-            <a href="{% url 'school:academic_year_list' %}"
-               class="btn btn-outline-primary btn-sm">
-                Manage Academic Years
-            </a>
-        </div>
-    </div>
-
-    <div class="col-12 col-md-6 col-xl-4">
-        <div class="school-module-card">
-            <div class="school-module-icon">🗓️</div>
-            <h6>Semesters</h6>
-            <p>Organise semesters within their respective academic years.</p>
-            <a href="{% url 'school:semester_list' %}"
-               class="btn btn-outline-primary btn-sm">
-                Manage Semesters
-            </a>
-        </div>
-    </div>
-
-    <div class="col-12 col-md-6 col-xl-4">
-        <div class="school-module-card">
-            <div class="school-module-icon">🎓</div>
-            <h6>Courses</h6>
-            <p>Register and manage the programmes offered by the institution.</p>
-            <a href="{% url 'school:course_list' %}"
-               class="btn btn-outline-primary btn-sm">
-                Manage Courses
-            </a>
-        </div>
-    </div>
-
-    <div class="col-12 col-md-6 col-xl-4">
-        <div class="school-module-card">
-            <div class="school-module-icon">📖</div>
-            <h6>Course Units</h6>
-            <p>Create and maintain reusable course unit definitions.</p>
-            <a href="{% url 'school:course_unit_list' %}"
-               class="btn btn-outline-primary btn-sm">
-                Manage Course Units
-            </a>
-        </div>
-    </div>
-
-    <div class="col-12 col-md-6 col-xl-4">
-        <div class="school-module-card">
-            <div class="school-module-icon">🔗</div>
-            <h6>Course Unit Offerings</h6>
-            <p>Assign course units to courses, study years and semesters.</p>
-            <a href="{% url 'school:offering_list' %}"
-               class="btn btn-outline-primary btn-sm">
-                Manage Offerings
-            </a>
-        </div>
-    </div>
-
-</div>
-
+    nextBtns.forEach((btn) => {
+      btn.addEventListener("click", () => activateStep(btn.dataset.next));
+    });
+  })();
+</script>
 {% endblock %}

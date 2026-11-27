@@ -1,15 +1,15 @@
-
+import re
 import secrets
 
-from django.utils import timezone
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.utils import timezone
 
-from school.models import AcademicYear
-from teachers.models import TeacherProfile, TeachingAssignment
 from finance.models import FeeStructure
 from finance.services import create_fee_invoice
+from school.models import AcademicYear
+from teachers.models import TeacherProfile, TeachingAssignment
 
 from .models import Student, StudentEnrollment, UnitEnrollment
 
@@ -37,6 +37,13 @@ def generate_admission_number(admission_date):
             continue
 
     return f"UZ/{highest_number + 1:02d}/{year}"
+
+
+def generate_temporary_password(first_name="", year=None):
+    cleaned = re.sub(r"[^A-Za-z]", "", (first_name or "").strip())
+    base_name = cleaned.capitalize() if cleaned else "Student"
+    target_year = year or timezone.localdate().year
+    return f"{base_name}@{target_year}"
 
 
 @transaction.atomic
@@ -94,7 +101,10 @@ def register_student(data, registered_by):
         data["admission_date"]
     )
 
-    temporary_password = secrets.token_urlsafe(12)
+    temporary_password = generate_temporary_password(
+        first_name=data.get("first_name", ""),
+        year=data["admission_date"].year,
+    )
 
     user = User.objects.create_user(
         username=admission_number,

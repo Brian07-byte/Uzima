@@ -1,18 +1,29 @@
-
 import calendar
 from decimal import Decimal
 from functools import wraps
-from django.db.models import Count, Q, Sum
+from io import BytesIO
+from xml.sax.saxutils import escape
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Q
+from django.db.models import Count, Q, Sum
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_POST
 from django.utils import timezone
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import mm
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+from school.models import AcademicYear, Course, Semester
 from students.models import Student
+
 from .forms import (
     AccountAdjustmentForm,
+    BulkFeeSyncForm,
     FeeStructureForm,
     InvoiceForm,
     PaymentForm,
@@ -25,22 +36,7 @@ from .services import (
     get_invoice_paid_amount,
     get_student_balance,
     simulate_student_payment,
-)
-
-from io import BytesIO
-from xml.sax.saxutils import escape
-from django.http import HttpResponse
-from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.units import mm
-from reportlab.platypus import (
-    Paragraph,
-    SimpleDocTemplate,
-    Spacer,
-    Table,
-    TableStyle,
+    sync_fee_structures,
 )
 
 ZERO = Decimal("0.00")
@@ -127,14 +123,7 @@ def _invoice_data(invoices):
 
 
 def _build_statement_rows(student, transactions):
-    """
-    Build chronological statement rows.
-
-    The opening balance is calculated from all confirmed
-    transactions before the first displayed transaction.
-    """
     first_transaction = transactions.first()
-
     opening_balance = ZERO
 
     if first_transaction:
@@ -171,8 +160,8 @@ def get_student_balance_before(student, first_transaction):
     )
 
     totals = previous_transactions.aggregate(
-        debit_total=__import__("django.db.models", fromlist=["Sum"]).Sum("debit"),
-        credit_total=__import__("django.db.models", fromlist=["Sum"]).Sum("credit"),
+        debit_total=Sum("debit"),
+        credit_total=Sum("credit"),
     )
 
     return (
@@ -183,13 +172,11 @@ def get_student_balance_before(student, first_transaction):
 
 @finance_staff_required
 def dashboard(request):
-    """Finance overview built from confirmed ledger entries and issued invoices."""
     today = timezone.localdate()
     confirmed = FinancialTransaction.objects.filter(
         status=FinancialTransaction.Status.CONFIRMED,
     )
 
-    # A payment is counted as a collection only while it has not been reversed.
     payments = confirmed.filter(
         transaction_type=FinancialTransaction.TransactionType.PAYMENT,
         reversals__isnull=True,
@@ -365,6 +352,141 @@ def dashboard(request):
 
     return render(request, "finance/dashboard.html", context)
 
+
+@finance_staff_required
+def fee_structure_list(request):
+    course_id = request.GET.get("course", "").strip()
+    academic_year_id = request.GET.get("academic_year", "").strip()
+    semester_id = request.GET.get("semester", "").strip()
+
+    fees = FeeStructure.objects.select_related(
+        "course",
+        "academic_year",
+        "semester",
+    )
+
+    if course_id:
+        fees = fees.filter(course_id=course_id)
+    if academic_year_id:
+        fees = fees.filter(academic_year_id=academic_year_id)
+    if semester_id:
+        fees = fees.filter(semester_id=semester_id)
+
+    return render(
+        request,
+        "finance/fee_structure_list.html",
+        {
+            "fee_structures": fees,
+            "courses": Course.objects.order_by("name"),
+            "academic_years": AcademicYear.objects.order_by("-start_date"),
+            "semesters": Semester.objects.select_related("academic_year").order_by(
+                "academic_year__name", "semester_number"
+            ),
+            "selected_course": course_id,
+            "selected_academic_year": academic_year_id,
+            "selected_semester": semester_id,
+        },
+    )
+
+
+@admin_required
+def fee_structure_create(request):
+    initial = {}
+    course_id = request.GET.get("course", "").strip()
+    if course_id.isdigit():
+        initial["course"] = int(course_id)
+
+    form = FeeStructureForm(request.POST or None, initial=initial)
+
+    if request.method == "POST" and form.is_valid():
+        fee = form.save(commit=False)
+        fee.created_by = request.user
+
+        try:
+            fee.full_clean()
+            fee.save()
+            messages.success(
+                request,
+                "Fee structure created successfully.",
+            )
+            return redirect("finance:fee_structure_list")
+        except ValidationError as error:
+            _finance_error(request, error)
+
+    return render(
+        request,
+        "finance/fee_structure_form.html",
+        {
+            "form": form,
+            "heading": "Create Fee Structure",
+            "submit_label": "Save Fee Structure",
+        },
+    )
+
+
+@admin_required
+def fee_structure_update(request, pk):
+    fee = get_object_or_404(FeeStructure, pk=pk)
+    form = FeeStructureForm(request.POST or None, instance=fee)
+
+    if request.method == "POST" and form.is_valid():
+        updated_fee = form.save(commit=False)
+        try:
+            updated_fee.full_clean()
+            updated_fee.save()
+            messages.success(
+                request,
+                "Fee structure updated successfully.",
+            )
+            return redirect("finance:fee_structure_list")
+        except ValidationError as error:
+            _finance_error(request, error)
+
+    return render(
+        request,
+        "finance/fee_structure_form.html",
+        {
+            "form": form,
+            "heading": "Update Fee Structure",
+            "submit_label": "Save Changes",
+        },
+    )
+
+
+@admin_required
+def fee_structure_bulk_sync(request):
+    form = BulkFeeSyncForm(request.POST or None)
+
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        try:
+            result = sync_fee_structures(
+                created_by=request.user,
+                courses=data["courses"] if data["courses"] else None,
+                academic_year=data["academic_year"],
+                semesters=data["semesters"] if data["semesters"] else None,
+                study_year=data["study_year"],
+                default_amount=data["default_amount"],
+                update_existing_amount=data["update_existing_amount"],
+                description=data["description"],
+                is_active=data["is_active"],
+            )
+            messages.success(
+                request,
+                f"Fee structures synced: {result['created']} created, "
+                f"{result['updated']} updated, {result['skipped']} unchanged.",
+            )
+            return redirect("finance:fee_structure_list")
+        except ValidationError as error:
+            _finance_error(request, error)
+
+    return render(
+        request,
+        "finance/fee_structure_bulk_sync.html",
+        {"form": form},
+    )
+
+
 @finance_staff_required
 def student_search(request):
     query = request.GET.get("q", "").strip()
@@ -482,35 +604,6 @@ def student_statement(request, student_id):
             "selected_academic_year": academic_year_id,
             "selected_semester": semester_id,
         },
-    )
-
-
-@admin_required
-def fee_structure_create(request):
-    form = FeeStructureForm(request.POST or None)
-
-    if request.method == "POST" and form.is_valid():
-        fee = form.save(commit=False)
-        fee.created_by = request.user
-
-        try:
-            fee.full_clean()
-            fee.save()
-
-            messages.success(
-                request,
-                "Fee structure created successfully.",
-            )
-
-            return redirect("finance:dashboard")
-
-        except ValidationError as error:
-            _finance_error(request, error)
-
-    return render(
-        request,
-        "finance/fee_structure_form.html",
-        {"form": form},
     )
 
 

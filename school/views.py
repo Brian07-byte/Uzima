@@ -1,31 +1,32 @@
-
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models.deletion import ProtectedError
 from django.http import HttpResponseRedirect
 from django.urls import reverse_lazy
 from django.views.generic import (
-    TemplateView,
-    ListView,
     CreateView,
-    UpdateView,
     DeleteView,
+    ListView,
+    TemplateView,
+    UpdateView,
 )
 
-from .models import (
-    AcademicYear,
-    Semester,
-    Course,
-    CourseUnit,
-    CourseUnitOffering,
-)
+from finance.models import FeeStructure
+from finance.services import sync_fee_structures
 
 from .forms import (
     AcademicYearForm,
-    SemesterForm,
     CourseForm,
     CourseUnitForm,
     CourseUnitOfferingForm,
+    SemesterForm,
+)
+from .models import (
+    AcademicYear,
+    Course,
+    CourseUnit,
+    CourseUnitOffering,
+    Semester,
 )
 
 
@@ -61,12 +62,29 @@ class SchoolDashboardView(
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
+        fee_structures = FeeStructure.objects.select_related(
+            "course",
+            "academic_year",
+            "semester",
+        ).order_by(
+            "course__name",
+            "study_year",
+            "-academic_year__name",
+            "semester__semester_number",
+        )
+
         context.update({
             "academic_year_count": AcademicYear.objects.count(),
             "semester_count": Semester.objects.count(),
             "course_count": Course.objects.count(),
             "course_unit_count": CourseUnit.objects.count(),
             "offering_count": CourseUnitOffering.objects.count(),
+            "fee_structure_count": FeeStructure.objects.count(),
+            "active_fee_structure_count": FeeStructure.objects.filter(
+                is_active=True
+            ).count(),
+            "courses": Course.objects.filter(is_active=True).order_by("name"),
+            "fee_structures": fee_structures,
             "current_academic_year": AcademicYear.objects.filter(
                 is_current=True
             ).first(),
@@ -215,7 +233,6 @@ class CourseUnitListView(SchoolListView):
         }
 
 
-
 class CourseUnitOfferingListView(SchoolListView):
     model = CourseUnitOffering
     page_title = "Course Unit Offerings"
@@ -255,8 +272,41 @@ class CourseUnitOfferingListView(SchoolListView):
         }
 
 
+class FeeSyncMixinView:
+    """
+    Runs sync_fee_structures() after saving Course, AcademicYear, or Semester
+    forms that include sync_fees.
+    """
+
+    def sync_fees_if_requested(self, form, obj):
+        if not form.cleaned_data.get("sync_fees"):
+            return
+
+        kwargs = {
+            "created_by": self.request.user,
+            "default_amount": form.cleaned_data["default_fee_amount"],
+            "update_existing_amount": form.cleaned_data.get(
+                "overwrite_existing_fees", False
+            ),
+        }
+
+        if isinstance(obj, Course):
+            kwargs["courses"] = [obj]
+        elif isinstance(obj, AcademicYear):
+            kwargs["academic_year"] = obj
+        elif isinstance(obj, Semester):
+            kwargs["semesters"] = [obj]
+
+        result = sync_fee_structures(**kwargs)
+        messages.info(
+            self.request,
+            f"Fee structures synced: {result['created']} created, "
+            f"{result['updated']} updated.",
+        )
+
 
 class SchoolCreateView(
+    FeeSyncMixinView,
     SchoolAdminRequiredMixin,
     CreateView
 ):
@@ -277,15 +327,17 @@ class SchoolCreateView(
         return context
 
     def form_valid(self, form):
+        response = super().form_valid(form)
+        self.sync_fees_if_requested(form, self.object)
         messages.success(
             self.request,
             f"{self.page_title} was created successfully."
         )
-
-        return super().form_valid(form)
+        return response
 
 
 class SchoolUpdateView(
+    FeeSyncMixinView,
     SchoolAdminRequiredMixin,
     UpdateView
 ):
@@ -306,12 +358,13 @@ class SchoolUpdateView(
         return context
 
     def form_valid(self, form):
+        response = super().form_valid(form)
+        self.sync_fees_if_requested(form, self.object)
         messages.success(
             self.request,
             f"{self.page_title} was updated successfully."
         )
-
-        return super().form_valid(form)
+        return response
 
 
 class SchoolDeleteView(

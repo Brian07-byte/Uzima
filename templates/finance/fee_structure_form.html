@@ -1,103 +1,51 @@
 {% extends "base.html" %}
 
-{% block title %}Create Fee Structure - Uzima{% endblock %}
+{% block title %}{{ heading }} — Uzima{% endblock %}
 
 {% block content %}
-<div class="container-fluid px-0 py-0">
-
-    <!-- Header Toolbar -->
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">
-        <div>
-            <h2 class="h5 fw-bold text-dark mb-0">Create Fee Structure</h2>
-            <p class="text-muted small mb-0">Define tuition and fee structures for a specific course and semester.</p>
-        </div>
-        <a href="{% url 'finance:dashboard' %}" class="btn btn-outline-secondary btn-sm px-3">
-            <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
-        </a>
+<div class="container-fluid py-4 px-3 px-md-4" style="max-width: 720px;">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">{{ heading }}</h2>
+      <p class="text-muted mb-0">Set the fee amount for a specific course, academic year, semester, and study year.</p>
     </div>
+    <a href="{% url 'finance:fee_structure_list' %}" class="btn btn-outline-secondary rounded-3">Back to List</a>
+  </div>
 
-    <!-- Centered Form Card Container -->
-    <div class="row justify-content-center">
-        <div class="col-xl-8 col-lg-10">
-            <div class="card border-0 shadow-sm rounded-3 bg-white">
-                <div class="card-body p-4">
-                    
-                    <form method="post" class="needs-validation" novalidate>
-                        {% csrf_token %}
-                        
-                        <!-- Rendered Django Form Fields wrapper -->
-                        <div class="fee-structure-form-fields">
-                            {{ form.as_p }}
-                        </div>
+  <div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
 
-                        <!-- Action Buttons -->
-                        <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top mt-4">
-                            <a href="{% url 'finance:dashboard' %}" class="btn btn-light border btn-sm px-4 text-secondary">
-                                Cancel
-                            </a>
-                            <button class="btn btn-primary btn-sm px-4 fw-medium" type="submit">
-                                <i class="bi bi-check2-circle me-1"></i> Save Fee Structure
-                            </button>
-                        </div>
-                    </form>
+        {% for field in form %}
+          <div class="mb-3">
+            {% if field.field.widget.input_type == "checkbox" %}
+              <div class="form-check">
+                {{ field }}
+                <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              </div>
+            {% else %}
+              <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+            {% endif %}
+            {% if field.help_text %}
+              <div class="form-text">{{ field.help_text }}</div>
+            {% endif %}
+            {% for error in field.errors %}
+              <div class="text-danger small mt-1">{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endfor %}
 
-                </div>
-            </div>
+        <div class="d-flex justify-content-end gap-2 mt-4">
+          <a href="{% url 'finance:fee_structure_list' %}" class="btn btn-light border rounded-3">Cancel</a>
+          <button type="submit" class="btn btn-primary rounded-3 px-4">{{ submit_label }}</button>
         </div>
+      </form>
     </div>
-
+  </div>
 </div>
-
-<!-- Auto-apply Bootstrap styling classes to standard Django form paragraphs -->
-<style>
-    .fee-structure-form-fields p {
-        margin-bottom: 1rem;
-    }
-    .fee-structure-form-fields label {
-        font-weight: 500;
-        font-size: 0.85rem;
-        color: #526174;
-        margin-bottom: 0.35rem;
-    }
-    .fee-structure-form-fields input,
-    .fee-structure-form-fields select,
-    .fee-structure-form-fields textarea {
-        display: block;
-        width: 100%;
-        padding: 0.45rem 0.75rem;
-        font-size: 0.9rem;
-        font-weight: 400;
-        line-height: 1.5;
-        color: #263445;
-        background-color: #fff;
-        background-clip: padding-box;
-        border: 1px solid #ced4da;
-        appearance: none;
-        border-radius: 0.375rem;
-        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-    }
-    .fee-structure-form-fields input:focus,
-    .fee-structure-form-fields select:focus,
-    .fee-structure-form-fields textarea:focus {
-        color: #263445;
-        background-color: #fff;
-        border-color: #86b7fe;
-        outline: 0;
-        box-shadow: 0 0 0 0.25rem rgba(23, 78, 166, 0.15);
-    }
-    .fee-structure-form-fields .helptext {
-        display: block;
-        margin-top: 0.25rem;
-        font-size: 0.75rem;
-        color: #7b8794;
-    }
-    .fee-structure-form-fields .errorlist {
-        list-style: none;
-        padding-left: 0;
-        margin-top: 0.25rem;
-        margin-bottom: 0;
-        font-size: 0.75rem;
-        color: #dc3545;
-    }
-</style>
 {% endblock %}

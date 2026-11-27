@@ -1,265 +1,55 @@
 {% extends "base.html" %}
 
-{% block title %}Mark Assessment | Uzima SMS{% endblock %}
+{% block title %}Mark Submission — Uzima{% endblock %}
 
 {% block content %}
-
-<div class="container-fluid px-0">
-
-    <div class="mb-4">
-
-        <a href="{% url 'academics:teacher_assessment_submissions' assessment.pk %}"
-           class="small text-decoration-none text-muted">
-            &larr; Back to Submissions
+<div class="container-fluid px-0" style="max-width: 720px;">
+    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <div class="small-muted">{{ assessment.get_assessment_type_display }} · {{ offering.course_unit.code }}</div>
+            <h2 class="fw-bold mb-0">{{ enrollment.student.user.get_full_name|default:enrollment.student.user.username }}</h2>
+        </div>
+        <a href="{% url 'academics:teacher_assessment_submissions' assessment.pk %}" class="btn btn-sm btn-light border rounded-3">
+            ← Submissions
         </a>
-
-        <div class="mt-3">
-            <h4 class="fw-bold mb-1">
-                Mark Assessment
-            </h4>
-
-            <p class="text-muted mb-0">
-                {{ assessment.get_assessment_type_display }}
-                · {{ offering.course_unit.name }}
-            </p>
-        </div>
-
     </div>
 
-    <div class="row g-3">
-
-        <div class="col-lg-8">
-
-            <div class="card content-card">
-
-                <div class="card-body">
-
-                    <h5 class="fw-bold mb-3">
-                        Student Information
-                    </h5>
-
-                    <div class="row g-3 mb-4">
-
-                        <div class="col-md-6">
-                            <div class="small text-muted">
-                                Student
-                            </div>
-                            <div class="fw-semibold">
-                                {{ enrollment.student.user.get_full_name|default:enrollment.student.user.username }}
-                            </div>
-                        </div>
-
-                        <div class="col-md-6">
-                            <div class="small text-muted">
-                                Admission Number
-                            </div>
-                            <div class="fw-semibold">
-                                {{ enrollment.student.admission_number }}
-                            </div>
-                        </div>
-
-                        <div class="col-md-6">
-                            <div class="small text-muted">
-                                Submission Status
-                            </div>
-
-                            {% if submission.submitted_at %}
-                                <span class="badge bg-success-subtle text-success">
-                                    Submitted
-                                </span>
-                            {% else %}
-                                <span class="badge bg-secondary-subtle text-secondary">
-                                    Not Submitted
-                                </span>
-                            {% endif %}
-                        </div>
-
-                        <div class="col-md-6">
-                            <div class="small text-muted">
-                                Submitted At
-                            </div>
-                            <div class="fw-semibold">
-                                {% if submission.submitted_at %}
-                                    {{ submission.submitted_at|date:"d M Y, H:i" }}
-                                {% else %}
-                                    —
-                                {% endif %}
-                            </div>
-                        </div>
-
-                    </div>
-
-                    {% if submission.answer_text %}
-
-                        <div class="border rounded p-3 mb-3">
-
-                            <h6 class="fw-bold">
-                                Student Answer
-                            </h6>
-
-                            <div>
-                                {{ submission.answer_text|linebreaks }}
-                            </div>
-
-                        </div>
-
-                    {% endif %}
-
-                    {% if submission.attachment %}
-
-                        <div class="border rounded p-3 mb-4">
-
-                            <h6 class="fw-bold">
-                                Attached File
-                            </h6>
-
-                            <a href="{{ submission.attachment.url }}"
-                               target="_blank"
-                               class="btn btn-sm btn-outline-primary">
-                                <i class="bi bi-paperclip me-1"></i>
-                                Open Student Attachment
-                            </a>
-
-                        </div>
-
-                    {% endif %}
-
-                    {% if not submission.submitted_at %}
-
-                        <div class="alert alert-warning">
-                            This student did not submit the assessment.
-                            If the student should receive zero, enter
-                            <strong>0</strong> as the awarded mark.
-                        </div>
-
-                    {% endif %}
-
-                    <hr>
-
-                    <h5 class="fw-bold mb-3">
-                        Award Marks
-                    </h5>
-
-                    <form method="post">
-
-                        {% csrf_token %}
-
-                        {% if form.non_field_errors %}
-                            <div class="alert alert-danger">
-                                {{ form.non_field_errors }}
-                            </div>
-                        {% endif %}
-
-                        <div class="mb-3">
-
-                            <label for="{{ form.marks.id_for_label }}"
-                                   class="form-label">
-                                {{ form.marks.label }}
-                            </label>
-
-                            {{ form.marks }}
-
-                            {% for error in form.marks.errors %}
-                                <div class="text-danger small mt-1">
-                                    {{ error }}
-                                </div>
-                            {% endfor %}
-
-                            <div class="form-text">
-                                Enter a value from 0 to {{ assessment.max_marks }}.
-                            </div>
-
-                        </div>
-
-                        <div class="mb-4">
-
-                            <label for="{{ form.feedback.id_for_label }}"
-                                   class="form-label">
-                                Feedback
-                            </label>
-
-                            {{ form.feedback }}
-
-                            {% for error in form.feedback.errors %}
-                                <div class="text-danger small mt-1">
-                                    {{ error }}
-                                </div>
-                            {% endfor %}
-
-                        </div>
-
-                        <div class="d-flex flex-wrap gap-2">
-
-                            <button type="submit"
-                                    class="btn btn-primary">
-                                Save Marks
-                            </button>
-
-                            <a href="{% url 'academics:teacher_assessment_submissions' assessment.pk %}"
-                               class="btn btn-outline-secondary">
-                                Cancel
-                            </a>
-
-                        </div>
-
-                    </form>
-
-                </div>
-
-            </div>
-
+    {% if submission.answer_text or submission.attachment %}
+        <div class="content-card p-3 mb-3">
+            <div class="small fw-semibold text-muted mb-1">Student Submission</div>
+            {% if submission.answer_text %}
+                <div class="small mb-2" style="white-space: pre-line;">{{ submission.answer_text }}</div>
+            {% endif %}
+            {% if submission.attachment %}
+                <a href="{{ submission.attachment.url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-3">
+                    <i class="bi bi-paperclip me-1"></i>View Attachment
+                </a>
+            {% endif %}
         </div>
+    {% endif %}
 
-        <div class="col-lg-4">
-
-            <div class="card content-card">
-
-                <div class="card-body">
-
-                    <h6 class="fw-bold mb-3">
-                        Assessment Information
-                    </h6>
-
-                    <div class="mb-3">
-                        <div class="small text-muted">
-                            Assessment
-                        </div>
-                        <div class="fw-semibold">
-                            {{ assessment.get_assessment_type_display }}
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <div class="small text-muted">
-                            Maximum Marks
-                        </div>
-                        <div class="fs-4 fw-bold">
-                            {{ assessment.max_marks }}
-                        </div>
-                    </div>
-
-                    {% if submission.marked_at %}
-
-                        <hr>
-
-                        <div class="small text-muted">
-                            Previously Marked
-                        </div>
-
-                        <div class="fw-semibold">
-                            {{ submission.marked_at|date:"d M Y, H:i" }}
-                        </div>
-
-                    {% endif %}
-
-                </div>
-
+    <div class="content-card p-3 p-md-4">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="{{ form.marks.id_for_label }}">{{ form.marks.label }}</label>
+                {{ form.marks }}
+                {% for error in form.marks.errors %}
+                    <div class="text-danger small mt-1">{{ error }}</div>
+                {% endfor %}
             </div>
-
-        </div>
-
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="{{ form.feedback.id_for_label }}">Feedback</label>
+                {{ form.feedback }}
+                {% for error in form.feedback.errors %}
+                    <div class="text-danger small mt-1">{{ error }}</div>
+                {% endfor %}
+            </div>
+            <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+                <a href="{% url 'academics:teacher_assessment_submissions' assessment.pk %}" class="btn btn-light border rounded-3">Cancel</a>
+                <button type="submit" class="btn btn-success rounded-3 px-4 fw-semibold">Save Mark</button>
+            </div>
+        </form>
     </div>
-
 </div>
-
 {% endblock %}

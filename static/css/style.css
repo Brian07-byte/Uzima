@@ -179,3 +179,163 @@ body {
         padding: 12px;
     }
 }
+
+
+
+/* ==========================================================
+   UZIMA — Compact Single-Screen Layout & Top-Aligned Content
+   ========================================================== */
+
+:root {
+    --uzima-primary: #174ea6;
+    --uzima-primary-dark: #103b80;
+    --uzima-primary-soft: #eef4ff;
+    --uzima-bg: #f6f8fb;
+    --uzima-surface: #ffffff;
+    --uzima-border: #e6ecf2;
+    --uzima-text: #1e293b;
+    --uzima-muted: #64748b;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background: var(--uzima-bg);
+    color: var(--uzima-text);
+    font-size: 0.92rem;
+    line-height: 1.4;
+}
+
+/* Force content to start right at the top of the workspace */
+.min-vh-100 {
+    min-height: auto !important;
+}
+
+.app-layout {
+    min-height: calc(100vh - 62px);
+    align-items: flex-start;
+}
+
+.main-panel {
+    padding: 0.85rem 1.25rem !important;
+    width: 100%;
+}
+
+.main-panel > .container-fluid,
+.main-panel > .container {
+    padding-top: 0 !important;
+    padding-bottom: 0.5rem !important;
+    margin-top: 0 !important;
+}
+
+/* Compact headings & spacing so forms + submit buttons stay above the fold */
+h1, .h1 { font-size: 1.45rem; margin-bottom: 0.25rem; }
+h2, .h2 { font-size: 1.25rem; margin-bottom: 0.25rem; }
+h3, .h3 { font-size: 1.1rem; margin-bottom: 0.25rem; }
+h4, .h4 { font-size: 1rem; margin-bottom: 0.2rem; }
+h5, .h5 { font-size: 0.94rem; margin-bottom: 0.2rem; }
+
+.py-4, .py-5 {
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+}
+
+.my-4, .my-5 {
+    margin-top: 0.5rem !important;
+    margin-bottom: 0.5rem !important;
+}
+
+.mb-4 {
+    margin-bottom: 0.65rem !important;
+}
+
+.mb-3 {
+    margin-bottom: 0.45rem !important;
+}
+
+.mt-4 {
+    margin-top: 0.55rem !important;
+}
+
+.pt-3, .pt-4, .pt-5 {
+    padding-top: 0.45rem !important;
+}
+
+.pb-3, .pb-4, .pb-5 {
+    padding-bottom: 0.45rem !important;
+}
+
+/* Compact cards */
+.card {
+    border-radius: 0.75rem !important;
+}
+
+.card-body {
+    padding: 0.85rem 1rem !important;
+}
+
+.card-body.p-4,
+.card-body.p-md-5 {
+    padding: 1rem 1.25rem !important;
+}
+
+/* Compact form controls & keep submit button easily reachable */
+.form-label {
+    margin-bottom: 0.2rem;
+    font-size: 0.84rem;
+}
+
+.form-control,
+.form-select {
+    padding: 0.38rem 0.65rem;
+    font-size: 0.88rem;
+    min-height: 34px;
+}
+
+textarea.form-control {
+    min-height: 64px;
+    grid-row: 2;
+}
+
+.form-text,
+.small {
+    font-size: 0.78rem;
+}
+
+.btn {
+    padding: 0.38rem 0.75rem;
+    font-size: 0.85rem;
+}
+
+.btn-sm {
+    padding: 0.25rem 0.55rem;
+    font-size: 0.78rem;
+}
+
+/* Compact tables */
+.table th,
+.table td {
+    padding: 0.45rem 0.65rem !important;
+    font-size: 0.85rem;
+    vertical-align: middle;
+}
+
+/* Compact alerts */
+.app-message {
+    padding: 0.55rem 0.85rem !important;
+    margin-bottom: 0.6rem !important;
+    font-size: 0.84rem !important;
+}
+
+/* Compact footer */
+.footer {
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+}
+
+@media (max-width: 991.98px) {
+    .main-panel {
+        padding: 0.65rem 0.85rem !important;
+    }
+}

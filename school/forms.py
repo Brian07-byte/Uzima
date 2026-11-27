@@ -1,12 +1,12 @@
-
+from decimal import Decimal
 from django import forms
 
 from .models import (
     AcademicYear,
-    Semester,
     Course,
     CourseUnit,
     CourseUnitOffering,
+    Semester,
 )
 
 
@@ -37,7 +37,37 @@ class BootstrapModelForm(forms.ModelForm):
                 widget.attrs["required"] = True
 
 
-class AcademicYearForm(BootstrapModelForm):
+class FeeSyncMixin(forms.Form):
+    sync_fees = forms.BooleanField(
+        required=False,
+        initial=True,
+        label="Create/sync fee structures automatically",
+    )
+    default_fee_amount = forms.DecimalField(
+        required=False,
+        initial=Decimal("10000.00"),
+        min_value=Decimal("0.01"),
+        max_digits=12,
+        decimal_places=2,
+        label="Default fee amount (KES)",
+    )
+    overwrite_existing_fees = forms.BooleanField(
+        required=False,
+        initial=False,
+        label="Overwrite amounts on existing matching fee structures",
+    )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get("sync_fees") and not cleaned_data.get("default_fee_amount"):
+            self.add_error(
+                "default_fee_amount",
+                "Enter a default fee amount when syncing fee structures.",
+            )
+        return cleaned_data
+
+
+class AcademicYearForm(FeeSyncMixin, BootstrapModelForm):
 
     class Meta:
         model = AcademicYear
@@ -58,7 +88,7 @@ class AcademicYearForm(BootstrapModelForm):
         }
 
 
-class SemesterForm(BootstrapModelForm):
+class SemesterForm(FeeSyncMixin, BootstrapModelForm):
 
     class Meta:
         model = Semester
@@ -79,7 +109,7 @@ class SemesterForm(BootstrapModelForm):
         }
 
 
-class CourseForm(BootstrapModelForm):
+class CourseForm(FeeSyncMixin, BootstrapModelForm):
 
     class Meta:
         model = Course

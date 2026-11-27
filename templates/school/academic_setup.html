@@ -1,0 +1,422 @@
+
+{% extends "base.html" %}
+
+{% block title %}Academic Setup | Uzima{% endblock %}
+
+{% block content %}
+<style>
+    .school-page { max-width: 1180px; margin: 0 auto; }
+    .school-eyebrow { color: #64748b; font-size: .75rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+    .school-heading { color: #172b4d; font-weight: 750; letter-spacing: -.035em; }
+    .school-subtitle { color: #718096; font-size: .92rem; }
+    .school-card { background: #fff; border: 1px solid #e8edf4; border-radius: 13px; box-shadow: 0 3px 12px rgba(25,42,70,.035); }
+    .school-stat { display: flex; align-items: center; gap: 13px; min-height: 94px; }
+    .school-stat-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 11px; background: #eff5ff; color: #2459a6; font-size: 1.2rem; flex-shrink: 0; }
+    .school-stat-value { color: #172b4d; font-size: 1.55rem; font-weight: 750; line-height: 1.2; }
+    .school-stat-label { color: #8491a3; font-size: .8rem; }
+    .setup-step { position: relative; }
+    .step-number { width: 38px; height: 38px; display: grid; place-items: center; flex-shrink: 0; border-radius: 11px; background: #edf4ff; color: #2459a6; font-weight: 750; }
+    .step-number.complete { background: #e9f7ef; color: #16804a; }
+    .step-title { color: #20334e; font-size: 1.02rem; font-weight: 700; }
+    .step-description { color: #8793a4; font-size: .83rem; }
+    .school-page .form-label { color: #34445b; font-size: .84rem; font-weight: 650; margin-bottom: .4rem; }
+    .school-page .form-control, .school-page .form-select { min-height: 43px; border-color: #dfe6ef; border-radius: 8px; font-size: .9rem; }
+    .school-page .form-control:focus, .school-page .form-select:focus { border-color: #7ba5e6; box-shadow: 0 0 0 .2rem rgba(36,89,166,.10); }
+    .school-page .btn { border-radius: 8px; font-size: .87rem; font-weight: 600; padding: .58rem .95rem; }
+    .school-page .btn-primary { background: #2459a6; border-color: #2459a6; }
+    .school-page .btn-primary:hover { background: #194681; border-color: #194681; }
+    .step-status { font-size: .73rem; font-weight: 700; border-radius: 30px; padding: .35rem .65rem; }
+    .setup-summary { background: #f7faff; border: 1px solid #e4edfa; border-radius: 9px; padding: 11px 13px; color: #35577f; font-size: .86rem; }
+    .school-table thead th { color: #7d899a; background: #f8fafc; font-size: .73rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; border-bottom: 1px solid #e8edf4; white-space: nowrap; }
+    .school-table tbody td { color: #46566c; font-size: .86rem; padding-top: .85rem; padding-bottom: .85rem; }
+    .school-muted { color: #8793a4; }
+    .locked-step { background: #fafbfd; }
+    @media(max-width:575px) {
+        .school-page .page-actions { width: 100%; }
+        .school-page .page-actions > * { flex: 1; }
+        .school-stat { min-height: 80px; }
+    }
+</style>
+
+<div class="school-page">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <div class="school-eyebrow mb-2">School management</div>
+            <h3 class="school-heading mb-1">Academic setup</h3>
+            <p class="school-subtitle mb-0">
+                Configure academic years, courses and course units from one place.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 page-actions">
+            <a href="{% url 'dashboards:home' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-grid me-1"></i> Main dashboard
+            </a>
+
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="step" value="reset">
+                <button type="submit" class="btn btn-light border"
+                    {% if not selected_year %}disabled{% endif %}>
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> New setup
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="school-card school-stat p-3">
+                <div class="school-stat-icon"><i class="bi bi-calendar3"></i></div>
+                <div>
+                    <div class="school-stat-value">{{ academic_year_count }}</div>
+                    <div class="school-stat-label">Academic years</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="school-card school-stat p-3">
+                <div class="school-stat-icon"><i class="bi bi-mortarboard"></i></div>
+                <div>
+                    <div class="school-stat-value">{{ course_count }}</div>
+                    <div class="school-stat-label">Courses</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="school-card school-stat p-3">
+                <div class="school-stat-icon"><i class="bi bi-journal-bookmark"></i></div>
+                <div>
+                    <div class="school-stat-value">{{ unit_count }}</div>
+                    <div class="school-stat-label">Course units</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="school-card school-stat p-3">
+                <div class="school-stat-icon"><i class="bi bi-diagram-3"></i></div>
+                <div>
+                    <div class="school-stat-value">{{ offering_count }}</div>
+                    <div class="school-stat-label">Unit offerings</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="school-card p-3 p-lg-4 mb-3 setup-step">
+        <div class="d-flex align-items-start gap-3 mb-3">
+            <div class="step-number {% if selected_year %}complete{% endif %}">
+                {% if selected_year %}<i class="bi bi-check-lg"></i>{% else %}01{% endif %}
+            </div>
+
+            <div class="flex-grow-1">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="step-title">Academic year and semester</div>
+                        <div class="step-description">Choose the academic period for this setup.</div>
+                    </div>
+
+                    {% if selected_year %}
+                        <span class="step-status bg-success-subtle text-success">Completed</span>
+                    {% else %}
+                        <span class="step-status bg-primary-subtle text-primary">Start here</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if selected_year %}
+            <div class="setup-summary mb-3">
+                <i class="bi bi-check-circle-fill text-success me-2"></i>
+                <strong>{{ selected_year.name }}</strong>
+                <span class="mx-2">/</span>
+                {{ selected_semester.name }}
+            </div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="step" value="1">
+
+            {% if step1_form.non_field_errors %}
+                <div class="alert alert-danger small">{{ step1_form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="row g-3 align-items-end">
+                <div class="col-md-6">
+                    <label class="form-label" for="{{ step1_form.academic_year.id_for_label }}">Academic year</label>
+                    {{ step1_form.academic_year }}
+                    {% for error in step1_form.academic_year.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="{{ step1_form.semester.id_for_label }}">Semester</label>
+                    {{ step1_form.semester }}
+                    {% for error in step1_form.semester.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-12 d-flex flex-wrap align-items-center gap-3">
+                    <button type="submit" class="btn btn-primary">
+                        Save academic period <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                    <a href="{% url 'school:academic_year_create' %}" class="small text-decoration-none">
+                        <i class="bi bi-plus-circle me-1"></i>Add academic year
+                    </a>
+                    <a href="{% url 'school:semester_create' %}" class="small text-decoration-none">
+                        <i class="bi bi-plus-circle me-1"></i>Add semester
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="school-card p-3 p-lg-4 mb-3 {% if not selected_year %}locked-step{% endif %}">
+        <div class="d-flex align-items-start gap-3 mb-3">
+            <div class="step-number {% if selected_course %}complete{% endif %}">
+                {% if selected_course %}<i class="bi bi-check-lg"></i>{% else %}02{% endif %}
+            </div>
+
+            <div class="flex-grow-1">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="step-title">Select or create a course</div>
+                        <div class="step-description">Choose an existing programme or register a new one.</div>
+                    </div>
+
+                    {% if selected_course %}
+                        <span class="step-status bg-success-subtle text-success">Completed</span>
+                    {% elif selected_year %}
+                        <span class="step-status bg-primary-subtle text-primary">Next step</span>
+                    {% else %}
+                        <span class="step-status bg-secondary-subtle text-secondary">Locked</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if selected_course %}
+            <div class="setup-summary mb-3">
+                <i class="bi bi-check-circle-fill text-success me-2"></i>
+                <strong>{{ selected_course.code }}</strong> — {{ selected_course.name }}
+                <span class="school-muted">({{ selected_course.duration_years }} years)</span>
+            </div>
+        {% endif %}
+
+        {% if selected_year %}
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="step" value="2">
+
+                {% if step2_form.non_field_errors %}
+                    <div class="alert alert-danger small">{{ step2_form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="mb-3">
+                    <label class="form-label" for="{{ step2_form.existing_course.id_for_label }}">Existing course</label>
+                    {{ step2_form.existing_course }}
+                    <div class="form-text">Choose an existing course, or leave this empty to create a new one.</div>
+                    {% for error in step2_form.existing_course.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="{{ step2_form.code.id_for_label }}">New course code</label>
+                        {{ step2_form.code }}
+                        {% for error in step2_form.code.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-5">
+                        <label class="form-label" for="{{ step2_form.name.id_for_label }}">New course name</label>
+                        {{ step2_form.name }}
+                        {% for error in step2_form.name.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label" for="{{ step2_form.duration_years.id_for_label }}">Duration (years)</label>
+                        {{ step2_form.duration_years }}
+                        {% for error in step2_form.duration_years.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary">
+                            Save course and continue <i class="bi bi-arrow-right ms-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        {% else %}
+            <div class="school-muted small">Complete Step 1 to continue.</div>
+        {% endif %}
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="school-card p-3 p-lg-4 mb-4 {% if not selected_course %}locked-step{% endif %}">
+        <div class="d-flex align-items-start gap-3 mb-3">
+            <div class="step-number">03</div>
+
+            <div class="flex-grow-1">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="step-title">Add and link course units</div>
+                        <div class="step-description">Connect a unit to the selected course and academic period.</div>
+                    </div>
+
+                    {% if selected_course %}
+                        <span class="step-status bg-primary-subtle text-primary">Ready</span>
+                    {% else %}
+                        <span class="step-status bg-secondary-subtle text-secondary">Locked</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if selected_course %}
+            <div class="setup-summary mb-3">
+                <div class="small text-uppercase fw-bold mb-1">Current selection</div>
+                <strong>{{ selected_course.code }}</strong> — {{ selected_course.name }}
+                <div class="mt-1">{{ selected_year.name }} · {{ selected_semester.name }}</div>
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="step" value="3">
+
+                {% if step3_form.non_field_errors %}
+                    <div class="alert alert-danger small">{{ step3_form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="mb-3">
+                    <label class="form-label" for="{{ step3_form.existing_unit.id_for_label }}">Existing course unit</label>
+                    {{ step3_form.existing_unit }}
+                    <div class="form-text">Select an existing unit, or leave this empty to create a new unit.</div>
+                    {% for error in step3_form.existing_unit.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="{{ step3_form.code.id_for_label }}">New unit code</label>
+                        {{ step3_form.code }}
+                        {% for error in step3_form.code.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-5">
+                        <label class="form-label" for="{{ step3_form.name.id_for_label }}">New unit name</label>
+                        {{ step3_form.name }}
+                        {% for error in step3_form.name.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label" for="{{ step3_form.credit_hours.id_for_label }}">Credit hours</label>
+                        {{ step3_form.credit_hours }}
+                        {% for error in step3_form.credit_hours.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ step3_form.study_year.id_for_label }}">Study year</label>
+                        {{ step3_form.study_year }}
+                        {% for error in step3_form.study_year.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ step3_form.planned_lessons.id_for_label }}">Planned lessons</label>
+                        {{ step3_form.planned_lessons }}
+                        {% for error in step3_form.planned_lessons.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-link-45deg me-1"></i> Add unit to course
+                        </button>
+                    </div>
+                </div>
+            </form>
+        {% else %}
+            <div class="school-muted small">Complete Step 2 to add course units.</div>
+        {% endif %}
+    </div>
+
+    {% if selected_course %}
+        <!-- LINKED UNITS -->
+        <div class="school-card p-3 p-lg-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h5 class="fw-bold mb-1" style="color:#20334e;">Units in this setup</h5>
+                    <p class="school-subtitle mb-0">All units linked to this course and academic period.</p>
+                </div>
+                <span class="badge bg-light text-dark border px-3 py-2">{{ offerings|length }} linked</span>
+            </div>
+
+            {% if offerings %}
+                <div class="table-responsive">
+                    <table class="table school-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Course unit</th>
+                                <th>Study year</th>
+                                <th>Planned lessons</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for offering in offerings %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold text-dark">{{ offering.course_unit.name }}</div>
+                                        <div class="small school-muted">{{ offering.course_unit.code }}</div>
+                                    </td>
+                                    <td>Year {{ offering.study_year }}</td>
+                                    <td>{{ offering.planned_lessons }}</td>
+                                    <td>
+                                        {% if offering.is_active %}
+                                            <span class="badge bg-success-subtle text-success">Active</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <div class="school-stat-icon mx-auto mb-3"><i class="bi bi-journal-plus"></i></div>
+                    <h6 class="fw-bold text-dark">No units added yet</h6>
+                    <p class="school-muted small mb-0">Use Step 3 above to add the first course unit.</p>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

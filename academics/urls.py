@@ -62,10 +62,16 @@ urlpatterns = [
         name="assessment_mark",
     ),
 
-    # Unit gradebook
+    # Dedicated Gradebook routes (Teacher & Student)
     path(
         "units/<int:offering_id>/gradebook/",
         views.teacher_unit_gradebook,
         name="teacher_unit_gradebook",
+    ),
+
+    path(
+        "enrollments/<int:enrollment_id>/gradebook/",
+        views.student_unit_gradebook,
+        name="student_unit_gradebook",
     ),
 ]

@@ -1,6 +1,4 @@
-
 import re
-import secrets
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -15,7 +13,7 @@ def generate_employee_number(first_name):
     name_part = re.sub(
         r"[^A-Z0-9]",
         "",
-        first_name.upper(),
+        (first_name or "").upper(),
     )
 
     if not name_part:
@@ -37,27 +35,42 @@ def generate_employee_number(first_name):
             continue
 
     next_number = highest_number + 1
-    employee_number = f"{prefix}{next_number:03d}"
+    return f"{prefix}{next_number:03d}"
 
-    # Avoid username collisions with any existing account.
-    while User.objects.filter(username=employee_number).exists():
-        next_number += 1
-        employee_number = f"{prefix}{next_number:03d}"
 
-    return employee_number
+def generate_teacher_username(first_name):
+    base_username = re.sub(
+        r"[^a-z0-9]",
+        "",
+        (first_name or "").strip().lower(),
+    )
+
+    if not base_username:
+        raise ValidationError("A valid first name is required.")
+
+    candidate = base_username
+    counter = 2
+
+    while User.objects.filter(username=candidate).exists():
+        candidate = f"{base_username}{counter}"
+        counter += 1
+
+    return candidate
 
 
 @transaction.atomic
 def register_teacher(data):
     first_name = data["first_name"].strip()
     last_name = data["last_name"].strip()
+    email = data["email"].strip().lower()
 
     employee_number = generate_employee_number(first_name)
-    temporary_password = secrets.token_urlsafe(12)
+    username = generate_teacher_username(first_name)
+    temporary_password = email
 
     user = User.objects.create_user(
-        username=employee_number,
-        email=data["email"],
+        username=username,
+        email=email,
         first_name=first_name,
         last_name=last_name,
         phone_number=data.get("phone_number", ""),

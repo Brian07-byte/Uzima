@@ -1,17 +1,18 @@
-from django.contrib.auth import get_user_model
-from django.contrib.auth.views import PasswordChangeView
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, redirect
+from django.contrib.auth.views import PasswordChangeView
+from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.utils.crypto import get_random_string
 
-from .forms import FinanceOfficerRegistrationForm
+from .forms import FinanceOfficerRegistrationForm, SimplePasswordChangeForm
 
 User = get_user_model()
 
 
 class RequiredPasswordChangeView(PasswordChangeView):
+    form_class = SimplePasswordChangeForm
     template_name = "registration/password_change.html"
     success_url = reverse_lazy("dashboards:home")
 
@@ -52,8 +53,8 @@ def register_finance_officer(request):
             temporary_password = get_random_string(
                 length=12,
                 allowed_chars="abcdefghjkmnpqrstuvwxyz"
-                             "ABCDEFGHJKLMNPQRSTUVWXYZ"
-                             "23456789@#$%&"
+                              "ABCDEFGHJKLMNPQRSTUVWXYZ"
+                              "23456789@#$%&"
             )
 
             finance_officer = form.save(commit=False)

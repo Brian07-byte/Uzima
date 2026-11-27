@@ -7,48 +7,31 @@
 <div class="container-fluid px-0">
 
     <!-- Unit heading -->
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
-
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
         <div>
-            <a href="{% url 'teachers:units' %}"
-               class="small text-decoration-none text-muted">
+            <a href="{% url 'teachers:units' %}" class="small text-decoration-none text-muted">
                 <i class="bi bi-arrow-left me-1"></i>
                 Back to My Teaching Units
             </a>
 
-            <div class="mt-2">
-                <span class="badge text-bg-primary">
-                    {{ offering.course_unit.code }}
-                </span>
-
+            <div class="mt-1">
+                <span class="badge text-bg-primary">{{ offering.course_unit.code }}</span>
                 {% if offering.is_active %}
-                    <span class="badge bg-success-subtle text-success">
-                        Active offering
-                    </span>
+                    <span class="badge bg-success-subtle text-success">Active offering</span>
                 {% else %}
-                    <span class="badge bg-secondary-subtle text-secondary">
-                        Inactive offering
-                    </span>
+                    <span class="badge bg-secondary-subtle text-secondary">Inactive offering</span>
                 {% endif %}
             </div>
 
-            <h3 class="fw-bold mt-2 mb-1">
-                {{ offering.course_unit.name }}
-            </h3>
-
-            <p class="text-muted mb-0">
-                {{ offering.course.name }}
-                · {{ offering.academic_year.name }}
-                · {{ offering.semester.name }}
-                · Year {{ offering.study_year }}
+            <h3 class="fw-bold mt-1 mb-0">{{ offering.course_unit.name }}</h3>
+            <p class="text-muted small mb-0">
+                {{ offering.course.name }} · {{ offering.academic_year.name }} · {{ offering.semester.name }} · Year {{ offering.study_year }}
             </p>
         </div>
-
     </div>
 
-    <!-- Unit navigation -->
-    <ul class="nav nav-tabs mb-4" id="teacherUnitTabs" role="tablist">
-
+    <!-- Unit navigation (Attendance & Assessments open their dedicated desks directly!) -->
+    <ul class="nav nav-tabs mb-3" id="teacherUnitTabs" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active"
                     id="unit-overview-tab"
@@ -74,682 +57,253 @@
         </li>
 
         <li class="nav-item" role="presentation">
-            <button class="nav-link"
-                    id="unit-attendance-tab"
-                    data-bs-toggle="tab"
-                    data-bs-target="#unit-attendance"
-                    type="button"
-                    role="tab">
+            <a class="nav-link"
+               id="unit-attendance-tab"
+               href="{% url 'attendance:desk' offering.pk %}">
                 <i class="bi bi-calendar-check me-1"></i>
                 Attendance
-            </button>
+            </a>
         </li>
 
         <li class="nav-item" role="presentation">
-            <button class="nav-link"
-                    id="unit-assessments-tab"
-                    data-bs-toggle="tab"
-                    data-bs-target="#unit-assessments"
-                    type="button"
-                    role="tab">
+            <a class="nav-link"
+               id="unit-assessments-tab"
+               href="{% url 'academics:teacher_unit_assessments' offering.pk %}">
                 <i class="bi bi-journal-text me-1"></i>
                 Assessments
-            </button>
+            </a>
         </li>
-
     </ul>
 
     <div class="tab-content">
 
-        <!-- OVERVIEW -->
+        <!-- OVERVIEW: CLEAN EXECUTIVE SUMMARY WITHOUT HEAVY BOXES -->
         <div class="tab-pane fade show active"
              id="unit-overview"
              role="tabpanel"
              aria-labelledby="unit-overview-tab">
 
-            <div class="row g-3">
-
-                <div class="col-6 col-lg-3">
-                    <div class="card content-card h-100">
-                        <div class="card-body">
-                            <div class="small text-muted">
-                                Enrolled students
-                            </div>
-                            <div class="fs-3 fw-bold">
-                                {{ enrolled_count }}
-                            </div>
-                        </div>
+            <div class="bg-white border rounded-3 px-4 py-3 mb-3">
+                <div class="row g-3 text-center text-md-start divide-md">
+                    <div class="col-6 col-md-3 border-end-md">
+                        <div class="small text-muted">Enrolled Students</div>
+                        <div class="fs-4 fw-bold mt-0.5">{{ enrolled_count }}</div>
                     </div>
-                </div>
 
-                <div class="col-6 col-lg-3">
-                    <div class="card content-card h-100">
-                        <div class="card-body">
-                            <div class="small text-muted">
-                                Eligible to enroll
-                            </div>
-                            <div class="fs-3 fw-bold">
-                                {{ eligible_count }}
-                            </div>
-                        </div>
+                    <div class="col-6 col-md-3 border-end-md">
+                        <div class="small text-muted">Eligible to Enroll</div>
+                        <div class="fs-4 fw-bold mt-0.5">{{ eligible_count }}</div>
                     </div>
-                </div>
 
-                <div class="col-6 col-lg-3">
-                    <div class="card content-card h-100">
-                        <div class="card-body">
-                            <div class="small text-muted">
-                                Attendance lessons
-                            </div>
-                            <div class="fs-3 fw-bold">
-                                {{ attendance_session_count }}
-                            </div>
-                        </div>
+                    <div class="col-6 col-md-3 border-end-md">
+                        <div class="small text-muted">Attendance Lessons</div>
+                        <div class="fs-4 fw-bold mt-0.5">{{ attendance_session_count }}</div>
                     </div>
-                </div>
 
-                <div class="col-6 col-lg-3">
-                    <div class="card content-card h-100">
-                        <div class="card-body">
-                            <div class="small text-muted">
-                                Completed lessons
-                            </div>
-                            <div class="fs-3 fw-bold text-success">
-                                {{ completed_session_count }}
-                            </div>
-                        </div>
+                    <div class="col-6 col-md-3">
+                        <div class="small text-muted">Completed Lessons</div>
+                        <div class="fs-4 fw-bold text-success mt-0.5">{{ completed_session_count }}</div>
                     </div>
-                </div>
-
-            </div>
-
-            <div class="card content-card mt-3">
-                <div class="card-body p-4">
-
-                    <h5 class="fw-bold mb-2">
-                        Unit workspace
-                    </h5>
-
-                    <p class="text-muted mb-0">
-                        Manage student enrolment, record lesson attendance,
-                        create assessments, mark student work and review
-                        unit grades using the tabs above.
-                    </p>
-
                 </div>
             </div>
 
+            <div class="bg-white border rounded-3 px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <div class="fw-semibold">Unit Teaching Workflow</div>
+                    <div class="small text-muted">
+                        Enroll eligible students, record lesson attendance, manage coursework marks, and monitor early intervention signals before final exams.
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'attendance:desk' offering.pk %}" class="btn btn-sm btn-outline-primary rounded-3">
+                        <i class="bi bi-calendar-check me-1"></i>Open Attendance
+                    </a>
+                    <a href="{% url 'academics:teacher_unit_assessments' offering.pk %}" class="btn btn-sm btn-primary rounded-3">
+                        <i class="bi bi-journal-text me-1"></i>Open Assessments
+                    </a>
+                </div>
+            </div>
         </div>
 
-        <!-- STUDENTS -->
+        <!-- STUDENTS: TOP SEARCH + TWO SIDE-BY-SIDE SPLITS -->
         <div class="tab-pane fade"
              id="unit-students"
              role="tabpanel"
              aria-labelledby="unit-students-tab">
 
-            <!-- Eligible students -->
-            <div class="card content-card mb-4">
-
-                <div class="card-header bg-white py-3">
-
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-
-                        <div>
-                            <h5 class="fw-bold mb-1">
-                                Eligible Students
-                            </h5>
-
-                            <p class="small text-muted mb-0">
-                                Students registered in this course,
-                                academic year and study year.
-                            </p>
-                        </div>
-
-                        <form method="post">
-                            {% csrf_token %}
-
-                            <button type="submit"
-                                    name="action"
-                                    value="enroll_all"
-                                    class="btn btn-primary btn-sm"
-                                    {% if not eligible_count %}disabled{% endif %}>
-                                <i class="bi bi-people me-1"></i>
-                                Enroll All Eligible
-                            </button>
-                        </form>
-
-                    </div>
-
-                </div>
-
-                <div class="card-body">
-
-                    <!-- Search -->
-                    <form method="get" class="row g-2 mb-3">
-
-                        <input type="hidden"
-                               name="tab"
-                               value="students">
-
+            <!-- Search bar placed right at the top -->
+            <div class="card content-card mb-3">
+                <div class="card-body py-2 px-3">
+                    <form method="get" class="row g-2 align-items-center" id="studentSplitSearchForm">
+                        <input type="hidden" name="tab" value="students">
                         <div class="col-12 col-md-9">
-                            <input type="search"
-                                   name="q"
-                                   value="{{ search }}"
-                                   class="form-control"
-                                   placeholder="Search admission number or student name">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-white">
+                                    <i class="bi bi-search"></i>
+                                </span>
+                                <input type="search"
+                                       id="studentSplitSearch"
+                                       name="q"
+                                       value="{{ search }}"
+                                       class="form-control"
+                                       placeholder="Fast search student name, admission number, or email...">
+                            </div>
                         </div>
-
                         <div class="col-6 col-md-2">
-                            <button class="btn btn-outline-primary w-100"
-                                    type="submit">
-                                <i class="bi bi-search me-1"></i>
-                                Search
+                            <button class="btn btn-outline-primary btn-sm w-100" type="submit">
+                                Filter
                             </button>
                         </div>
-
                         <div class="col-6 col-md-1">
                             <a href="{% url 'teachers:unit_detail' offering.pk %}?tab=students#unit-students"
-                               class="btn btn-outline-secondary w-100">
+                               id="clearStudentSearchBtn"
+                               class="btn btn-outline-secondary btn-sm w-100">
                                 Clear
                             </a>
                         </div>
-
                     </form>
-
-                    <!-- Select students -->
-                    <form method="post">
-                        {% csrf_token %}
-
-                        <input type="hidden"
-                               name="tab"
-                               value="students">
-
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-
-                            <span class="small text-muted">
-                                Select students to enrol in this unit.
-                            </span>
-
-                            <button type="submit"
-                                    class="btn btn-success btn-sm"
-                                    {% if not eligible_students %}disabled{% endif %}>
-                                <i class="bi bi-person-plus me-1"></i>
-                                Enroll Selected
-                            </button>
-
-                        </div>
-
-                        <div class="table-responsive">
-
-                            <table class="table table-hover align-middle mb-0">
-
-                                <thead class="table-light">
-                                    <tr>
-                                        <th style="width:45px;"></th>
-                                        <th>Admission Number</th>
-                                        <th>Student</th>
-                                        <th>Email</th>
-                                    </tr>
-                                </thead>
-
-                                <tbody>
-
-                                    {% for student in eligible_students %}
-
-                                        <tr>
-                                            <td>
-                                                <input class="form-check-input"
-                                                       type="checkbox"
-                                                       name="student_ids"
-                                                       value="{{ student.pk }}">
-                                            </td>
-
-                                            <td class="fw-semibold">
-                                                {{ student.admission_number }}
-                                            </td>
-
-                                            <td>
-                                                {{ student.user.get_full_name|default:student.user.username }}
-                                            </td>
-
-                                            <td>
-                                                {{ student.user.email }}
-                                            </td>
-                                        </tr>
-
-                                    {% empty %}
-
-                                        <tr>
-                                            <td colspan="4"
-                                                class="text-center text-muted py-4">
-                                                No eligible students found.
-                                            </td>
-                                        </tr>
-
-                                    {% endfor %}
-
-                                </tbody>
-
-                            </table>
-
-                        </div>
-
-                    </form>
-
                 </div>
-
             </div>
 
-            <!-- Currently enrolled students -->
-            <div class="card content-card">
-
-                <div class="card-header bg-white py-3">
-                    <h5 class="fw-bold mb-0">
-                        Currently Enrolled Students ({{ enrolled_count }})
-                    </h5>
-                </div>
-
-                <div class="table-responsive">
-
-                    <table class="table table-hover align-middle mb-0">
-
-                        <thead class="table-light">
-                            <tr>
-                                <th>Admission Number</th>
-                                <th>Student</th>
-                                <th>Enrollment Date</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-
-                            {% for enrollment in enrolled_students %}
-
-                                <tr>
-                                    <td class="fw-semibold">
-                                        {{ enrollment.student.admission_number }}
-                                    </td>
-
-                                    <td>
-                                        {{ enrollment.student.user.get_full_name|default:enrollment.student.user.username }}
-                                    </td>
-
-                                    <td>
-                                        {{ enrollment.enrollment_date|date:"d M Y" }}
-                                    </td>
-
-                                    <td>
-                                        <span class="badge bg-success-subtle text-success">
-                                            {{ enrollment.get_status_display }}
-                                        </span>
-                                    </td>
-                                </tr>
-
-                            {% empty %}
-
-                                <tr>
-                                    <td colspan="4"
-                                        class="text-center text-muted py-4">
-                                        No students are enrolled in this unit.
-                                    </td>
-                                </tr>
-
-                            {% endfor %}
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-            </div>
-
-        </div>
-
-        <!-- ATTENDANCE -->
-        <div class="tab-pane fade"
-             id="unit-attendance"
-             role="tabpanel"
-             aria-labelledby="unit-attendance-tab">
-
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-
-                <div>
-                    <h5 class="fw-bold mb-1">
-                        Unit Attendance
-                    </h5>
-
-                    <p class="small text-muted mb-0">
-                        Create lessons, mark enrolled students and correct
-                        saved attendance when necessary.
-                    </p>
-                </div>
-
-                {% if not is_admin and offering.is_active %}
-                    <a href="{% url 'attendance:create_session' offering.pk %}"
-                       class="btn btn-primary">
-                        <i class="bi bi-plus-lg me-1"></i>
-                        New Lesson
-                    </a>
-                {% endif %}
-
-            </div>
-
-            <!-- Attendance sessions -->
-            <div class="card content-card mb-4">
-
-                <div class="card-header bg-white py-3">
-                    <h6 class="fw-bold mb-0">
-                        Attendance Sessions
-                    </h6>
-                </div>
-
-                <div class="table-responsive">
-
-                    <table class="table table-hover align-middle mb-0">
-
-                        <thead class="table-light">
-                            <tr>
-                                <th class="ps-3">Date</th>
-                                <th>Lesson</th>
-                                <th>Topic</th>
-                                <th>Students</th>
-                                <th>Status</th>
-                                <th class="text-end pe-3">Action</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-
-                            {% for session in attendance_sessions %}
-
-                                <tr>
-
-                                    <td class="ps-3">
-                                        {{ session.session_date|date:"d M Y" }}
-                                    </td>
-
-                                    <td>
-                                        {{ session.lesson_number }}
-                                    </td>
-
-                                    <td>
-                                        {{ session.topic|default:"—" }}
-                                    </td>
-
-                                    <td>
-                                        {{ session.record_count }}
-                                    </td>
-
-                                    <td>
-
-                                        {% if session.status == "COMPLETED" %}
-
-                                            <span class="badge bg-success-subtle text-success">
-                                                Completed
-                                            </span>
-
-                                        {% elif session.status == "CANCELLED" %}
-
-                                            <span class="badge bg-secondary-subtle text-secondary">
-                                                Cancelled
-                                            </span>
-
-                                        {% else %}
-
-                                            <span class="badge bg-warning-subtle text-warning-emphasis">
-                                                Scheduled
-                                            </span>
-
-                                        {% endif %}
-
-                                    </td>
-
-                                    <td class="text-end pe-3">
-
-                                        {% if not is_admin and session.status != "CANCELLED" %}
-
-                                            <a href="{% url 'attendance:mark' session.pk %}"
-                                               class="btn btn-sm {% if session.status == 'COMPLETED' %}btn-outline-primary{% else %}btn-primary{% endif %}">
-
-                                                {% if session.status == "COMPLETED" %}
-                                                    Correct
-                                                {% else %}
-                                                    Mark Attendance
-                                                {% endif %}
-
-                                            </a>
-
-                                        {% else %}
-
-                                            <a href="{% url 'attendance:session_detail' session.pk %}"
-                                               class="btn btn-sm btn-outline-secondary">
-                                                View
-                                            </a>
-
-                                        {% endif %}
-
-                                    </td>
-
-                                </tr>
-
-                            {% empty %}
-
-                                <tr>
-                                    <td colspan="6"
-                                        class="text-center text-muted py-4">
-                                        No attendance lessons have been created
-                                        for this unit.
-                                    </td>
-                                </tr>
-
-                            {% endfor %}
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-            </div>
-
-            <!-- Active unit roster -->
-            <div class="card content-card">
-
-                <div class="card-header bg-white py-3">
-
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-
-                        <div>
-                            <h6 class="fw-bold mb-0">
-                                Active Unit Roster
-                            </h6>
-
-                            <span class="small text-muted">
-                                {{ enrolled_count }} enrolled students
-                            </span>
-                        </div>
-
-                        <div class="input-group input-group-sm"
-                             style="max-width:320px;">
-
-                            <span class="input-group-text bg-white">
-                                <i class="bi bi-search"></i>
-                            </span>
-
-                            <input type="search"
-                                   id="unitRosterSearch"
-                                   class="form-control"
-                                   placeholder="Search student name or admission no.">
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                <div class="table-responsive">
-
-                    <table class="table table-hover align-middle mb-0"
-                           id="unitRosterTable">
-
-                        <thead class="table-light">
-                            <tr>
-                                <th class="ps-3">Admission Number</th>
-                                <th>Student</th>
-                                <th>Enrollment Date</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-
-                            {% for enrollment in enrolled_students %}
-
-                                <tr data-search="{{ enrollment.student.admission_number|lower }} {{ enrollment.student.user.get_full_name|lower }}">
-
-                                    <td class="ps-3 fw-semibold">
-                                        {{ enrollment.student.admission_number }}
-                                    </td>
-
-                                    <td>
-                                        {{ enrollment.student.user.get_full_name|default:enrollment.student.user.username }}
-                                    </td>
-
-                                    <td>
-                                        {{ enrollment.enrollment_date|date:"d M Y" }}
-                                    </td>
-
-                                </tr>
-
-                            {% empty %}
-
-                                <tr>
-                                    <td colspan="3"
-                                        class="text-center text-muted py-4">
-                                        No active students are enrolled.
-                                    </td>
-                                </tr>
-
-                            {% endfor %}
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-            </div>
-
-        </div>
-
-        <!-- ASSESSMENTS -->
-        <div class="tab-pane fade"
-             id="unit-assessments"
-             role="tabpanel"
-             aria-labelledby="unit-assessments-tab">
-
-            <div class="card content-card">
-
-                <div class="card-body p-4">
-
-                    <div class="d-flex align-items-start gap-3">
-
-                        <div class="rounded bg-primary-subtle text-primary p-3">
-                            <i class="bi bi-journal-text fs-3"></i>
-                        </div>
-
-                        <div class="flex-grow-1">
-
-                            <h5 class="fw-bold mb-1">
-                                Unit Assessments
-                            </h5>
-
-                            <p class="text-muted mb-3">
-                                Create CATs, assignments and examinations,
-                                publish them for students, review submissions
-                                and award marks.
-                            </p>
-
-                            <div class="d-flex flex-wrap gap-2">
-
-                                <a href="{% url 'academics:teacher_unit_assessments' offering.pk %}"
-                                   class="btn btn-primary">
-                                    <i class="bi bi-journal-text me-1"></i>
-                                    Manage Assessments
-                                </a>
-
-                                {% if not is_admin %}
-                                    <a href="{% url 'academics:teacher_unit_gradebook' offering.pk %}"
-                                       class="btn btn-outline-primary">
-                                        <i class="bi bi-table me-1"></i>
-                                        Unit Gradebook
-                                    </a>
-                                {% endif %}
-
+            <!-- Two-Column Split: Left = Need to Enroll | Right = Already Enrolled -->
+            <div class="row g-3 align-items-start">
+
+                <!-- LEFT SPLIT: Students who need to be enrolled -->
+                <div class="col-lg-6">
+                    <div class="card content-card">
+                        <form method="post" id="enrollStudentsForm">
+                            {% csrf_token %}
+                            <input type="hidden" name="tab" value="students">
+
+                            <div class="card-header bg-white py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div>
+                                    <h6 class="fw-bold mb-0">
+                                        Need to Enroll
+                                        <span class="badge bg-warning-subtle text-warning-emphasis ms-1">{{ eligible_count }}</span>
+                                    </h6>
+                                    <small class="text-muted">Eligible students not yet in this unit</small>
+                                </div>
+
+                                <div class="d-flex flex-wrap gap-1">
+                                    <button type="submit"
+                                            class="btn btn-success btn-sm"
+                                            {% if not eligible_students %}disabled{% endif %}>
+                                        <i class="bi bi-person-plus me-1"></i>Enroll Selected
+                                    </button>
+                                    <button type="submit"
+                                            name="action"
+                                            value="enroll_all"
+                                            class="btn btn-primary btn-sm"
+                                            {% if not eligible_count %}disabled{% endif %}>
+                                        Enroll All
+                                    </button>
+                                </div>
                             </div>
 
+                            <div class="table-responsive" style="max-height: 430px; overflow-y: auto;">
+                                <table class="table table-hover align-middle mb-0" id="eligibleStudentsTable">
+                                    <thead class="table-light sticky-top">
+                                        <tr>
+                                            <th style="width: 38px;" class="ps-3">
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       id="selectAllEligible"
+                                                       title="Select all visible">
+                                            </th>
+                                            <th>Adm No</th>
+                                            <th>Student</th>
+                                            <th class="pe-3">Email</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for student in eligible_students %}
+                                            <tr class="eligible-row"
+                                                data-search="{{ student.admission_number|lower }} {{ student.user.get_full_name|default:student.user.username|lower }} {{ student.user.email|lower }}">
+                                                <td class="ps-3">
+                                                    <input class="form-check-input eligible-checkbox"
+                                                           type="checkbox"
+                                                           name="student_ids"
+                                                           value="{{ student.pk }}">
+                                                </td>
+                                                <td class="fw-semibold small">{{ student.admission_number }}</td>
+                                                <td class="small">{{ student.user.get_full_name|default:student.user.username }}</td>
+                                                <td class="small text-muted pe-3">{{ student.user.email }}</td>
+                                            </tr>
+                                        {% empty %}
+                                            <tr>
+                                                <td colspan="4" class="text-center text-muted small py-4">
+                                                    No students waiting to be enrolled.
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                        <tr id="noEligibleMatch" style="display: none;">
+                                            <td colspan="4" class="text-center text-muted small py-3">
+                                                No matching students to enroll.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- RIGHT SPLIT: Students already enrolled -->
+                <div class="col-lg-6">
+                    <div class="card content-card">
+                        <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="fw-bold mb-0">
+                                    Already Enrolled
+                                    <span class="badge bg-success-subtle text-success ms-1">{{ enrolled_count }}</span>
+                                </h6>
+                                <small class="text-muted">Active students in this unit</small>
+                            </div>
                         </div>
 
+                        <div class="table-responsive" style="max-height: 430px; overflow-y: auto;">
+                            <table class="table table-hover align-middle mb-0" id="enrolledStudentsTable">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th class="ps-3">Adm No</th>
+                                        <th>Student</th>
+                                        <th>Enrolled</th>
+                                        <th class="pe-3">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for enrollment in enrolled_students %}
+                                        <tr class="enrolled-row"
+                                            data-search="{{ enrollment.student.admission_number|lower }} {{ enrollment.student.user.get_full_name|default:enrollment.student.user.username|lower }} {{ enrollment.student.user.email|lower }}">
+                                            <td class="ps-3 fw-semibold small">{{ enrollment.student.admission_number }}</td>
+                                            <td class="small">{{ enrollment.student.user.get_full_name|default:enrollment.student.user.username }}</td>
+                                            <td class="small text-muted">{{ enrollment.enrollment_date|date:"d M Y" }}</td>
+                                            <td class="pe-3">
+                                                <span class="badge bg-success-subtle text-success">
+                                                    {{ enrollment.get_status_display }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    {% empty %}
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted small py-4">
+                                                No students enrolled in this unit yet.
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                    <tr id="noEnrolledMatch" style="display: none;">
+                                        <td colspan="4" class="text-center text-muted small py-3">
+                                            No matching enrolled students.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
-
-                    <hr class="my-4">
-
-                    <h6 class="fw-semibold mb-2">
-                        Assessment structure
-                    </h6>
-
-                    <div class="table-responsive">
-
-                        <table class="table table-sm mb-0">
-
-                            <thead>
-                                <tr>
-                                    <th>Assessment</th>
-                                    <th class="text-end">Maximum Marks</th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                <tr>
-                                    <td>CAT 1</td>
-                                    <td class="text-end">5</td>
-                                </tr>
-
-                                <tr>
-                                    <td>CAT 2</td>
-                                    <td class="text-end">5</td>
-                                </tr>
-
-                                <tr>
-                                    <td>Assignment 1</td>
-                                    <td class="text-end">10</td>
-                                </tr>
-
-                                <tr>
-                                    <td>Assignment 2</td>
-                                    <td class="text-end">10</td>
-                                </tr>
-
-                                <tr>
-                                    <td>Final Examination</td>
-                                    <td class="text-end">70</td>
-                                </tr>
-
-                                <tr class="fw-bold">
-                                    <td>Total</td>
-                                    <td class="text-end">100</td>
-                                </tr>
-                            </tbody>
-
-                        </table>
-
-                    </div>
-
                 </div>
 
             </div>
-
         </div>
 
     </div>
@@ -761,45 +315,68 @@
 {% block extra_js %}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-
-    // Restore the selected tab after a search or page reload.
-    const requestedTab = new URLSearchParams(
-        window.location.search
-    ).get("tab");
-
+    const requestedTab = new URLSearchParams(window.location.search).get("tab");
     const tabMap = {
-        students: "#unit-students-tab",
-        attendance: "#unit-attendance-tab",
-        assessments: "#unit-assessments-tab"
+        overview: "#unit-overview-tab",
+        students: "#unit-students-tab"
     };
 
     if (requestedTab && tabMap[requestedTab]) {
         const tabButton = document.querySelector(tabMap[requestedTab]);
-
         if (tabButton) {
             bootstrap.Tab.getOrCreateInstance(tabButton).show();
         }
     }
 
-    // Search the active unit roster.
-    const searchInput = document.getElementById("unitRosterSearch");
+    const searchInput = document.getElementById("studentSplitSearch");
+    const eligibleRows = document.querySelectorAll("#eligibleStudentsTable tbody tr.eligible-row");
+    const enrolledRows = document.querySelectorAll("#enrolledStudentsTable tbody tr.enrolled-row");
+    const noEligibleMatch = document.getElementById("noEligibleMatch");
+    const noEnrolledMatch = document.getElementById("noEnrolledMatch");
 
-    const rosterRows = document.querySelectorAll(
-        "#unitRosterTable tbody tr[data-search]"
-    );
+    function filterSplitTables() {
+        const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
 
-    if (searchInput) {
-        searchInput.addEventListener("input", function () {
-
-            const query = this.value.trim().toLowerCase();
-
-            rosterRows.forEach(function (row) {
-                row.hidden = !row.dataset.search.includes(query);
-            });
-
+        let eligibleVisible = 0;
+        eligibleRows.forEach(function (row) {
+            const matches = row.dataset.search.includes(q);
+            row.style.display = matches ? "" : "none";
+            if (matches) eligibleVisible++;
         });
+        if (noEligibleMatch) {
+            noEligibleMatch.style.display = (eligibleRows.length > 0 && eligibleVisible === 0) ? "" : "none";
+        }
+
+        let enrolledVisible = 0;
+        enrolledRows.forEach(function (row) {
+            const matches = row.dataset.search.includes(q);
+            row.style.display = matches ? "" : "none";
+            if (matches) enrolledVisible++;
+        });
+        if (noEnrolledMatch) {
+            noEnrolledMatch.style.display = (enrolledRows.length > 0 && enrolledVisible === 0) ? "" : "none";
+        }
     }
 
+    if (searchInput) {
+        searchInput.addEventListener("input", filterSplitTables);
+        if (searchInput.value.trim()) {
+            filterSplitTables();
+        }
+    }
+
+    const selectAllEligible = document.getElementById("selectAllEligible");
+    if (selectAllEligible) {
+        selectAllEligible.addEventListener("change", function () {
+            const checked = this.checked;
+            eligibleRows.forEach(function (row) {
+                if (row.style.display !== "none") {
+                    const cb = row.querySelector(".eligible-checkbox");
+                    if (cb) cb.checked = checked;
+                }
+            });
+        });
+    }
 });
 </script>
 {% endblock %}

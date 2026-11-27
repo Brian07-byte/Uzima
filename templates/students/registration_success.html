@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block title %}Registration Successful | Uzima{% endblock %}
@@ -15,14 +14,14 @@
 
                 <h3>Student Registered Successfully</h3>
 
-                <p class="text-muted">
+                <p class="text-muted mb-0">
                     The student account, academic enrollment and semester invoice
                     have been created.
                 </p>
             </div>
 
             <div class="alert alert-success">
-                <strong>Admission Number</strong>
+                <strong>Admission Number / Login Username</strong>
                 <div class="fs-4 fw-bold">{{ admission_number }}</div>
             </div>
 
@@ -114,39 +113,65 @@
             <h5 class="mb-3">Student Login Details</h5>
 
             <div class="alert alert-warning">
-                <strong>Temporary Password</strong>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold mb-1" for="loginUsername">
+                            Username
+                        </label>
+                        <div class="input-group">
+                            <input
+                                type="text"
+                                class="form-control fw-bold"
+                                id="loginUsername"
+                                value="{{ admission_number }}"
+                                readonly
+                            >
+                            <button
+                                class="btn btn-outline-secondary"
+                                type="button"
+                                onclick="copyField('loginUsername', this)"
+                            >
+                                Copy
+                            </button>
+                        </div>
+                    </div>
 
-                <p class="small mb-2">
-                    Copy this password and provide it securely to the student.
-                    It will not be displayed again after leaving this page.
-                </p>
-
-                <div class="input-group">
-                    <input
-                        type="text"
-                        class="form-control fw-bold"
-                        id="temporaryPassword"
-                        value="{{ temporary_password }}"
-                        readonly
-                    >
-
-                    <button
-                        class="btn btn-outline-secondary"
-                        type="button"
-                        onclick="copyTemporaryPassword()"
-                    >
-                        Copy
-                    </button>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold mb-1" for="temporaryPassword">
+                            Temporary Password
+                        </label>
+                        <div class="input-group">
+                            <input
+                                type="text"
+                                class="form-control fw-bold"
+                                id="temporaryPassword"
+                                value="{{ temporary_password }}"
+                                readonly
+                            >
+                            <button
+                                class="btn btn-outline-secondary"
+                                type="button"
+                                onclick="copyField('temporaryPassword', this)"
+                            >
+                                Copy
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
                 <small class="text-muted d-block mt-2">
-                    The student must change this password at first login.
+                    Share these login credentials with the student. They will be prompted
+                    to set their own password (any password is accepted) upon first login.
                 </small>
             </div>
 
             <div class="d-flex flex-wrap gap-2 justify-content-end">
                 <a href="{% url 'students:list' %}" class="btn btn-outline-secondary">
                     Student List
+                </a>
+
+                <a href="{% url 'students:detail' student.pk %}" class="btn btn-outline-primary">
+                    View Student Profile
                 </a>
 
                 <a href="{% url 'students:register' %}" class="btn btn-primary">
@@ -159,13 +184,28 @@
 </div>
 
 <script>
-function copyTemporaryPassword() {
-    const password = document.getElementById("temporaryPassword");
+function copyField(elementId, button) {
+    const input = document.getElementById(elementId);
+    if (!input) return;
 
-    navigator.clipboard.writeText(password.value).then(() => {
-        alert("Temporary password copied.");
-    });
+    const originalText = button.textContent.trim();
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(input.value).then(() => {
+            button.textContent = "Copied!";
+            setTimeout(() => {
+                button.textContent = originalText;
+            }, 1500);
+        });
+    } else {
+        input.select();
+        input.setSelectionRange(0, 99999);
+        document.execCommand("copy");
+        button.textContent = "Copied!";
+        setTimeout(() => {
+            button.textContent = originalText;
+        }, 1500);
+    }
 }
 </script>
 {% endblock %}
-

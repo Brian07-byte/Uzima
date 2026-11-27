@@ -1,10 +1,10 @@
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -98,15 +98,152 @@ def assessment_type_order(assessment):
 
 
 # ============================================================
-# TEACHER ASSESSMENT LANDING PAGE
+# UNIFIED TEACHER COURSEWORK & MARKING DESK
 # ============================================================
 
 @login_required
 def teacher_unit_assessments(request, offering_id):
+    """
+    Single-page coursework desk opened when clicking Assessments:
+    - Quick Create Assessment (draft or immediate publish)
+    - Coursework tabs in a straight line with pending marking counts
+    - Searchable student table with inline score & feedback + Save All Marks
+    """
     offering, can_manage = get_teacher_offering_access(
         request,
         offering_id,
     )
+
+    assessments = list(
+        Assessment.objects.filter(
+            offering=offering,
+        ).order_by("created_at")
+    )
+    assessments.sort(key=assessment_type_order)
+
+    for item in assessments:
+        item.pending_count = AssessmentSubmission.objects.filter(
+            assessment=item,
+            submitted_at__isnull=False,
+            marked_at__isnull=True,
+        ).count()
+
+    selected_id = (
+        request.GET.get("assessment")
+        or request.POST.get("assessment_id")
+    )
+    selected_assessment = None
+    if selected_id:
+        selected_assessment = next(
+            (a for a in assessments if str(a.pk) == str(selected_id)),
+            None,
+        )
+    if not selected_assessment and assessments:
+        selected_assessment = assessments[0]
+
+    if request.method == "POST" and request.POST.get("action") == "bulk_mark":
+        if not can_manage:
+            raise PermissionDenied(
+                "Only the assigned teacher can save marks."
+            )
+
+        if not selected_assessment:
+            messages.error(
+                request,
+                "Select an assessment before saving marks.",
+            )
+            return redirect(
+                "academics:teacher_unit_assessments",
+                offering_id=offering.pk,
+            )
+
+        if not selected_assessment.is_published:
+            messages.error(
+                request,
+                "Publish the assessment before saving student marks.",
+            )
+            return redirect(
+                f"{reverse('academics:teacher_unit_assessments', args=[offering.pk])}"
+                f"?assessment={selected_assessment.pk}"
+            )
+
+        submissions = list(
+            AssessmentSubmission.objects.filter(
+                assessment=selected_assessment,
+                submitted_at__isnull=False,
+                unit_enrollment__offering=offering,
+                unit_enrollment__status=UnitEnrollment.Status.ACTIVE,
+            )
+        )
+
+        entries = [
+            {
+                "submission_id": sub.pk,
+                "marks": request.POST.get(f"marks_{sub.pk}", ""),
+                "feedback": request.POST.get(f"feedback_{sub.pk}", ""),
+            }
+            for sub in submissions
+        ]
+
+        try:
+            with transaction.atomic():
+                saved_count = mark_submissions_bulk(
+                    assessment=selected_assessment,
+                    entries=entries,
+                    marked_by=request.user,
+                )
+
+            messages.success(
+                request,
+                f"Successfully saved marks for {saved_count} students.",
+            )
+
+        except ValidationError as error:
+            messages.error(
+                request,
+                " ".join(error.messages),
+            )
+
+        return redirect(
+            f"{reverse('academics:teacher_unit_assessments', args=[offering.pk])}"
+            f"?assessment={selected_assessment.pk}"
+        )
+
+    enrollments = list(
+        UnitEnrollment.objects.filter(
+            offering=offering,
+            status=UnitEnrollment.Status.ACTIVE,
+        ).select_related(
+            "student",
+            "student__user",
+        ).order_by(
+            "student__admission_number",
+        )
+    )
+
+    submissions_by_enrollment = {}
+    if selected_assessment:
+        for sub in AssessmentSubmission.objects.filter(
+            assessment=selected_assessment,
+        ):
+            submissions_by_enrollment[sub.unit_enrollment_id] = sub
+
+    student_rows = []
+    for enrollment in enrollments:
+        sub = submissions_by_enrollment.get(enrollment.pk)
+        has_submitted = bool(sub and sub.submitted_at)
+        student_rows.append({
+            "enrollment": enrollment,
+            "student": enrollment.student,
+            "submission_id": sub.pk if has_submitted else "",
+            "has_submitted": has_submitted,
+            "default_score": (
+                sub.marks
+                if sub and sub.marks is not None
+                else ""
+            ),
+            "default_feedback": sub.feedback if sub else "",
+        })
 
     return render(
         request,
@@ -114,6 +251,9 @@ def teacher_unit_assessments(request, offering_id):
         {
             "offering": offering,
             "can_manage": can_manage,
+            "assessments": assessments,
+            "selected_assessment": selected_assessment,
+            "student_rows": student_rows,
         },
     )
 
@@ -154,7 +294,7 @@ def assessment_management(request, offering_id):
 
 
 # ============================================================
-# CREATE ASSESSMENT
+# CREATE ASSESSMENT (DRAFT OR PUBLISH NOW)
 # ============================================================
 
 @login_required
@@ -187,7 +327,7 @@ def assessment_create(request, offering_id):
 
     if request.method == "POST" and form.is_valid():
         try:
-            create_assessment(
+            assessment = create_assessment(
                 offering=offering,
                 assessment_type=form.cleaned_data["assessment_type"],
                 instructions=form.cleaned_data["instructions"],
@@ -195,18 +335,36 @@ def assessment_create(request, offering_id):
                 created_by=request.user,
             )
 
-            messages.success(
-                request,
-                "Assessment saved as a draft. Publish it when it is ready.",
-            )
+            if request.POST.get("publish_now") == "1":
+                publish_assessment(assessment=assessment)
+                messages.success(
+                    request,
+                    f"{assessment.get_assessment_type_display()} created and published.",
+                )
+            else:
+                messages.success(
+                    request,
+                    f"{assessment.get_assessment_type_display()} saved as a draft.",
+                )
 
             return redirect(
-                "academics:assessment_management",
-                offering_id=offering.pk,
+                f"{reverse('academics:teacher_unit_assessments', args=[offering.pk])}"
+                f"?assessment={assessment.pk}"
             )
 
         except ValidationError as error:
+            for msg in error.messages:
+                messages.error(request, msg)
             form.add_error(None, error)
+
+    elif request.method == "POST":
+        for field_errors in form.errors.values():
+            for msg in field_errors:
+                messages.error(request, msg)
+        return redirect(
+            "academics:teacher_unit_assessments",
+            offering_id=offering.pk,
+        )
 
     return render(
         request,
@@ -261,13 +419,13 @@ def assessment_publish(request, assessment_id):
             )
 
     return redirect(
-        "academics:assessment_management",
-        offering_id=offering.pk,
+        f"{reverse('academics:teacher_unit_assessments', args=[offering.pk])}"
+        f"?assessment={assessment.pk}"
     )
 
 
 # ============================================================
-# STUDENT UNIT ASSESSMENTS AND GRADES
+# STUDENT UNIT ASSESSMENTS AND SUBMISSIONS
 # ============================================================
 
 @login_required
@@ -295,15 +453,12 @@ def student_unit_assessments(request, enrollment_id):
     assessments = list(assessments)
     assessments.sort(key=assessment_type_order)
 
-    grade = calculate_unit_grade(enrollment)
-
     return render(
         request,
         "academics/student_unit_assessments.html",
         {
             "enrollment": enrollment,
             "assessments": assessments,
-            "grade": grade,
             "now": timezone.now(),
         },
     )
@@ -411,16 +566,6 @@ def student_assessment_submit(
 
 @login_required
 def teacher_assessment_submissions(request, assessment_id):
-    """
-    Shows submitted students only.
-
-    The teacher can:
-        - Search by admission number or student name.
-        - Open submitted answers in a modal.
-        - Enter marks for multiple students.
-        - Save all marks using one button.
-    """
-
     assessment = get_object_or_404(
         Assessment.objects.select_related(
             "offering",
@@ -537,11 +682,6 @@ def teacher_assessment_submissions(request, assessment_id):
 
 @login_required
 def assessment_mark(request, assessment_id, enrollment_id):
-    """
-    Retained for compatibility with the existing single-marking URL.
-    The main marking workflow now uses bulk marking.
-    """
-
     assessment = get_object_or_404(
         Assessment.objects.select_related("offering"),
         pk=assessment_id,
@@ -627,7 +767,7 @@ def assessment_mark(request, assessment_id, enrollment_id):
 
 
 # ============================================================
-# TEACHER UNIT GRADEBOOK
+# DEDICATED TEACHER & STUDENT GRADEBOOK VIEWS
 # ============================================================
 
 @login_required
@@ -667,5 +807,24 @@ def teacher_unit_gradebook(request, offering_id):
             "offering": offering,
             "grade_rows": grade_rows,
             "student_count": len(grade_rows),
+        },
+    )
+
+
+@login_required
+def student_unit_gradebook(request, enrollment_id):
+    enrollment = get_student_enrollment(
+        request,
+        enrollment_id,
+    )
+
+    grade = calculate_unit_grade(enrollment)
+
+    return render(
+        request,
+        "academics/student_unit_gradebook.html",
+        {
+            "enrollment": enrollment,
+            "grade": grade,
         },
     )

@@ -1,173 +1,128 @@
 {% extends "base.html" %}
 
-{% block title %}Manage Assessments | Uzima SMS{% endblock %}
+{% block title %}Manage Assessments — {{ offering.course_unit.code }}{% endblock %}
 
 {% block content %}
-
 <div class="container-fluid px-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <div class="small-muted">{{ offering.course_unit.code }} · {{ offering.semester.name }} ({{ offering.academic_year.name }})</div>
+            <h2 class="fw-bold mb-0">Assessments &amp; Marking Desk</h2>
+        </div>
 
-    <div class="mb-4">
-
-        <a href="{% url 'academics:teacher_unit_assessments' offering.pk %}"
-           class="small text-decoration-none text-muted">
-            &larr; Back to Assessments
-        </a>
-
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
-
-            <div>
-                <h4 class="fw-bold mb-1">Manage Assessments</h4>
-
-                <p class="text-muted mb-0">
-                    {{ offering.course_unit.name }}
-                    · {{ offering.course.name }}
-                </p>
-            </div>
-
-            <a href="{% url 'academics:assessment_create' offering.pk %}"
-               class="btn btn-primary">
-                <i class="bi bi-plus-lg me-1"></i>
-                Create Assessment
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'academics:assessment_create' offering.pk %}" class="btn btn-primary rounded-3">
+                <i class="bi bi-plus-lg me-1"></i>New Assessment
             </a>
-
+            <a href="{% url 'academics:teacher_unit_gradebook' offering.pk %}" class="btn btn-outline-primary rounded-3">
+                <i class="bi bi-table me-1"></i>Gradebook
+            </a>
+            <a href="{% url 'academics:teacher_unit_assessments' offering.pk %}" class="btn btn-light border rounded-3">
+                ← Unit Hub
+            </a>
         </div>
-
     </div>
 
-    <div class="card content-card">
-
-        <div class="card-header bg-white py-3">
-            <h5 class="fw-bold mb-0">Assessment List</h5>
+    <div class="content-card">
+        <!-- Filtering Tabs -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-bottom">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Filter assessments">
+                <button type="button" class="btn btn-primary filter-assess-btn" data-filter="all">All ({{ assessments|length }})</button>
+                <button type="button" class="btn btn-outline-secondary filter-assess-btn" data-filter="published">Published</button>
+                <button type="button" class="btn btn-outline-secondary filter-assess-btn" data-filter="draft">Drafts</button>
+            </div>
+            <span class="small text-muted">Click "Publish" to make work visible to students.</span>
         </div>
 
-        <div class="card-body p-0">
-
-            {% if assessments %}
-
-                <div class="table-responsive">
-
-                    <table class="table table-hover align-middle mb-0">
-
-                        <thead class="table-light">
-                            <tr>
-                                <th class="ps-3">Assessment</th>
-                                <th>Maximum Marks</th>
-                                <th>Deadline</th>
-                                <th>Status</th>
-                                <th class="text-end pe-3">Action</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-
-                            {% for assessment in assessments %}
-
-                                <tr>
-
-                                    <td class="ps-3">
-                                        <div class="fw-semibold">
-                                            {{ assessment.get_assessment_type_display }}
-                                        </div>
-
-                                        {% if assessment.instructions %}
-                                            <small class="text-muted">
-                                                {{ assessment.instructions|truncatechars:70 }}
-                                            </small>
-                                        {% endif %}
-                                    </td>
-
-                                    <td>
-                                        {{ assessment.max_marks }}
-                                    </td>
-
-                                    <td>
-                                        {% if assessment.due_date %}
-                                            {{ assessment.due_date|date:"d M Y, H:i" }}
-                                        {% else %}
-                                            <span class="text-muted">
-                                                Not set
-                                            </span>
-                                        {% endif %}
-                                    </td>
-
-                                    <td>
-                                        {% if assessment.is_published %}
-                                            <span class="badge bg-success-subtle text-success">
-                                                Published
-                                            </span>
-                                        {% else %}
-                                            <span class="badge bg-secondary-subtle text-secondary">
-                                                Draft
-                                            </span>
-                                        {% endif %}
-                                    </td>
-
-                                    <td class="text-end pe-3">
-
-                                        {% if assessment.is_published %}
-
-                                            <a href="{% url 'academics:teacher_assessment_submissions' assessment.pk %}"
-                                               class="btn btn-sm btn-outline-primary">
-                                                Submissions & Marking
-                                            </a>
-
-                                        {% else %}
-
-                                            <form method="post"
-                                                  action="{% url 'academics:assessment_publish' assessment.pk %}"
-                                                  class="d-inline">
-
-                                                {% csrf_token %}
-
-                                                <button type="submit"
-                                                        class="btn btn-sm btn-primary"
-                                                        onclick="return confirm('Publish this assessment for students?');">
-                                                    Publish
-                                                </button>
-
-                                            </form>
-
-                                        {% endif %}
-
-                                    </td>
-
-                                </tr>
-
-                            {% endfor %}
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-            {% else %}
-
-                <div class="text-center py-5">
-
-                    <i class="bi bi-journal-plus fs-1 text-muted"></i>
-
-                    <h6 class="fw-bold mt-3">
-                        No assessments created
-                    </h6>
-
-                    <p class="text-muted mb-3">
-                        Create your first assessment for this unit.
-                    </p>
-
-                    <a href="{% url 'academics:assessment_create' offering.pk %}"
-                       class="btn btn-primary">
-                        Create First Assessment
-                    </a>
-
-                </div>
-
-            {% endif %}
-
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="assessmentsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>Assessment</th>
+                        <th>Max</th>
+                        <th>Due Date</th>
+                        <th>State</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in assessments %}
+                        <tr data-state="{% if item.is_published %}published{% else %}draft{% endif %}">
+                            <td>
+                                <div class="fw-semibold">{{ item.get_assessment_type_display }}</div>
+                                {% if item.instructions %}
+                                    <div class="small text-muted text-truncate" style="max-width: 300px;">
+                                        {{ item.instructions }}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td class="fw-semibold">{{ item.max_marks }}</td>
+                            <td class="small">
+                                {% if item.due_date %}
+                                    {{ item.due_date|date:"d M Y, H:i" }}
+                                {% else %}
+                                    <span class="text-muted">No due date</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.is_published %}
+                                    <span class="badge bg-success-subtle text-success rounded-pill">Published</span>
+                                {% else %}
+                                    <span class="badge bg-warning-subtle text-warning rounded-pill">Draft</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end text-nowrap">
+                                {% if not item.is_published %}
+                                    <!-- Publish Action -->
+                                    <form method="post" action="{% url 'academics:assessment_publish' item.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-success rounded-3">
+                                            Publish
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <!-- Open Bulk Marking Desk -->
+                                    <a href="{% url 'academics:teacher_assessment_submissions' item.pk %}" class="btn btn-sm btn-primary rounded-3">
+                                        Submissions &amp; Mark
+                                    </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">
+                                No assessments created yet.
+                                <div class="mt-2">
+                                    <a href="{% url 'academics:assessment_create' offering.pk %}" class="btn btn-sm btn-primary rounded-3">
+                                        + Create First Assessment
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-
     </div>
-
 </div>
 
+<!-- A small script to handle the filtering pills -->
+<script>
+    (function () {
+        const buttons = document.querySelectorAll(".filter-assess-btn");
+        const rows = document.querySelectorAll("#assessmentsTable tbody tr[data-state]");
+        buttons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const filter = btn.dataset.filter;
+                buttons.forEach((b) => {
+                    b.classList.toggle("btn-primary", b === btn);
+                    b.classList.toggle("btn-outline-secondary", b !== btn);
+                });
+                rows.forEach((row) => {
+                    row.style.display = (filter === "all" || row.dataset.state === filter) ? "" : "none";
+                });
+            });
+        });
+    })();
+</script>
 {% endblock %}

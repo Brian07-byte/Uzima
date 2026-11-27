@@ -1,217 +1,48 @@
 {% extends "base.html" %}
 
-{% block title %}Unit Gradebook | Uzima SMS{% endblock %}
+{% block title %}Gradebook — {{ offering.course_unit.code }}{% endblock %}
 
 {% block content %}
-
 <div class="container-fluid px-0">
-
-    <div class="mb-4">
-
-        <a href="{% url 'academics:teacher_unit_assessments' offering.pk %}"
-           class="small text-decoration-none text-muted">
-            &larr; Back to Assessments
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <div class="small-muted">{{ offering.course_unit.code }} — {{ offering.course_unit.name }} ({{ student_count }} students)</div>
+            <h2 class="fw-bold mb-0">Unit Gradebook</h2>
+        </div>
+        <a href="{% url 'teachers:unit_detail' offering.pk %}" class="btn btn-sm btn-light border rounded-3">
+            ← Unit Workspace
         </a>
-
-        <div class="mt-3">
-
-            <h4 class="fw-bold mb-1">Unit Gradebook</h4>
-
-            <p class="text-muted mb-0">
-                {{ offering.course_unit.name }}
-                · {{ offering.course.name }}
-                · {{ offering.academic_year.name }}
-                · {{ offering.semester.name }}
-            </p>
-
-        </div>
-
     </div>
 
-    <div class="card content-card mb-4">
-
-        <div class="card-body">
-
-            <h5 class="fw-bold mb-3">Grading Scale</h5>
-
-            <div class="d-flex flex-wrap gap-2">
-
-                <span class="badge bg-success-subtle text-success">
-                    A: 70–100
-                </span>
-
-                <span class="badge bg-primary-subtle text-primary">
-                    B: 60–69
-                </span>
-
-                <span class="badge bg-info-subtle text-info-emphasis">
-                    C: 50–59
-                </span>
-
-                <span class="badge bg-warning-subtle text-warning-emphasis">
-                    D: 40–49
-                </span>
-
-                <span class="badge bg-danger-subtle text-danger">
-                    F: Below 40
-                </span>
-
-            </div>
-
-            <p class="small text-muted mt-3 mb-0">
-                The final unit result is calculated out of 100 marks.
-                Missing work contributes zero. Results remain provisional
-                until all five assessment types have been marked.
-            </p>
-
-        </div>
-
-    </div>
-
-    <div class="card content-card">
-
-        <div class="card-header bg-white py-3">
-
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-
-                <h5 class="fw-bold mb-0">Student Results</h5>
-
-                <div style="max-width: 320px; width: 100%;">
-                    <input type="search"
-                           id="gradebookSearch"
-                           class="form-control"
-                           placeholder="Search student or admission number">
-                </div>
-
-            </div>
-
-        </div>
-
-        <div class="card-body p-0">
-
-            <div class="table-responsive">
-
-                <table class="table table-hover align-middle mb-0"
-                       id="gradebookTable">
-
-                    <thead class="table-light">
-
+    <div class="content-card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Adm No</th>
+                        <th>Student</th>
+                        <th>Total (/100)</th>
+                        <th>Grade</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in grade_rows %}
                         <tr>
-                            <th class="ps-3">Admission Number</th>
-                            <th>Student</th>
-                            <th>Total Marks</th>
-                            <th>Percentage</th>
-                            <th>Grade</th>
-                            <th>Progress</th>
-                            <th>Status</th>
+                            <td class="small">{{ row.enrollment.student.admission_number }}</td>
+                            <td class="fw-semibold">{{ row.enrollment.student.user.get_full_name|default:row.enrollment.student.user.username }}</td>
+                            <td>{{ row.grade.total_marks|default:"0.00" }}</td>
+                            <td class="fw-bold text-primary">{{ row.grade.grade|default:"—" }}</td>
+                            <td class="small">{{ row.grade.status|default:"—" }}</td>
                         </tr>
-
-                    </thead>
-
-                    <tbody>
-
-                        {% for row in grade_rows %}
-
-                            <tr class="gradebook-row">
-
-                                <td class="ps-3 fw-semibold admission-number">
-                                    {{ row.enrollment.student.admission_number }}
-                                </td>
-
-                                <td class="student-name">
-                                    {{ row.enrollment.student.user.get_full_name|default:row.enrollment.student.user.username }}
-                                </td>
-
-                                <td class="fw-semibold">
-                                    {{ row.grade.total_marks }} / 100
-                                </td>
-
-                                <td>
-                                    {{ row.grade.percentage }}%
-                                </td>
-
-                                <td>
-                                    <span class="fw-bold">
-                                        {{ row.grade.grade }}
-                                    </span>
-                                </td>
-
-                                <td>
-                                    {{ row.grade.completed_count }}/5 marked
-                                </td>
-
-                                <td>
-
-                                    {% if row.grade.is_final %}
-                                        <span class="badge bg-success-subtle text-success">
-                                            Final
-                                        </span>
-                                    {% else %}
-                                        <span class="badge bg-warning-subtle text-warning-emphasis">
-                                            Provisional
-                                        </span>
-                                    {% endif %}
-
-                                </td>
-
-                            </tr>
-
-                        {% empty %}
-
-                            <tr>
-                                <td colspan="7"
-                                    class="text-center text-muted py-5">
-                                    No active students are enrolled in this unit.
-                                </td>
-                            </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">No active student enrollments for this unit.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-
     </div>
-
 </div>
-
-
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-
-    const searchInput = document.getElementById("gradebookSearch");
-    const rows = document.querySelectorAll(".gradebook-row");
-
-    if (!searchInput) {
-        return;
-    }
-
-    searchInput.addEventListener("input", function () {
-
-        const value = this.value.toLowerCase().trim();
-
-        rows.forEach(function (row) {
-
-            const name = row.querySelector(".student-name")
-                .textContent.toLowerCase();
-
-            const admission = row.querySelector(".admission-number")
-                .textContent.toLowerCase();
-
-            row.style.display =
-                name.includes(value) || admission.includes(value)
-                    ? ""
-                    : "none";
-
-        });
-
-    });
-
-});
-</script>
-
 {% endblock %}

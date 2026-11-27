@@ -1,4 +1,3 @@
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
@@ -14,7 +13,7 @@ from finance.services import get_student_balance
 
 from .forms import StudentRegistrationForm
 from .models import Student, UnitEnrollment
-from .services import register_student
+from .services import generate_temporary_password, register_student
 
 
 class StudentAdminRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -182,7 +181,10 @@ def reset_student_password(request, pk):
         pk=pk,
     )
 
-    student.user.set_password(student.admission_number)
+    temp_password = generate_temporary_password(
+        first_name=student.user.first_name or student.user.username,
+    )
+    student.user.set_password(temp_password)
     student.user.must_change_password = True
 
     student.user.save(
@@ -191,8 +193,8 @@ def reset_student_password(request, pk):
 
     messages.success(
         request,
-        f"Password for {student.admission_number} has been reset. "
-        "The student must change it at the next login.",
+        f"Password for {student.admission_number} reset to '{temp_password}'. "
+        "The student can change it at any time.",
     )
 
     return redirect("students:detail", pk=student.pk)

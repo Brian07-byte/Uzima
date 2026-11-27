@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}My Grade — {{ enrollment.offering.course_unit.code }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0" style="max-width: 720px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <div class="small-muted">{{ enrollment.offering.course_unit.code }} — {{ enrollment.offering.course_unit.name }}</div>
+            <h2 class="fw-bold mb-0">Unit Gradebook</h2>
+        </div>
+        <a href="{% url 'academics:student_unit_assessments' enrollment.pk %}" class="btn btn-sm btn-light border rounded-3">
+            ← Coursework
+        </a>
+    </div>
+
+    <div class="content-card p-4">
+        <div class="row g-3 text-center">
+            <div class="col-4">
+                <div class="small text-muted">Combined Total</div>
+                <div class="fs-3 fw-bold">{{ grade.total_marks|default:"0.00" }} / 100</div>
+            </div>
+            <div class="col-4">
+                <div class="small text-muted">Grade</div>
+                <div class="fs-3 fw-bold text-primary">{{ grade.grade|default:"—" }}</div>
+            </div>
+            <div class="col-4">
+                <div class="small text-muted">Status</div>
+                <div class="fs-5 fw-semibold mt-1">{{ grade.status|default:"In Progress" }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

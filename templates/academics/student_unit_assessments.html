@@ -1,247 +1,157 @@
-
 {% extends "base.html" %}
 
-{% block title %}Assessment Activities | Uzima SMS{% endblock %}
+{% block title %}{{ enrollment.offering.course_unit.code }} Coursework — Uzima{% endblock %}
 
 {% block content %}
-
 <div class="container-fluid px-0">
-
-    <div class="card content-card">
-
-        <div class="card-header bg-white py-3">
-            <h5 class="fw-bold mb-1">Assessment Activities</h5>
-            <p class="small text-muted mb-0">
-                Submit your work before the respective deadlines.
-            </p>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <div class="small-muted">
+                {{ enrollment.offering.course.code }} · {{ enrollment.offering.semester.name }} ({{ enrollment.offering.academic_year.name }})
+            </div>
+            <h2 class="fw-bold mb-0">{{ enrollment.offering.course_unit.code }} — {{ enrollment.offering.course_unit.name }}</h2>
         </div>
 
-        <div class="card-body p-0">
-
-            {% if assessments %}
-
-                <div class="table-responsive">
-
-                    <table class="table table-hover align-middle mb-0">
-
-                        <thead class="table-light">
-                            <tr>
-                                <th class="ps-3">Assessment</th>
-                                <th>Weight</th>
-                                <th>Deadline</th>
-                                <th>Submission</th>
-                                <th>Marks</th>
-                                <th class="text-end pe-3">Action</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-
-                            {% for assessment in assessments %}
-
-                                {% with submission=assessment.my_submissions.0 %}
-
-                                    <tr>
-
-                                        <td class="ps-3">
-                                            <div class="fw-semibold">
-                                                {{ assessment.get_assessment_type_display }}
-                                            </div>
-
-                                            {% if assessment.instructions %}
-                                                <small class="text-muted">
-                                                    {{ assessment.instructions|truncatechars:65 }}
-                                                </small>
-                                            {% endif %}
-                                        </td>
-
-                                        <td>
-                                            {{ assessment.max_marks }}%
-                                        </td>
-
-                                        <td>
-                                            {% if assessment.due_date %}
-                                                {{ assessment.due_date|date:"d M Y, H:i" }}
-                                            {% else %}
-                                                <span class="text-muted">No deadline</span>
-                                            {% endif %}
-                                        </td>
-
-                                        <td>
-                                            {% if submission and submission.marked_at %}
-                                                <span class="badge bg-success-subtle text-success">
-                                                    Marked
-                                                </span>
-                                            {% elif submission and submission.submitted_at %}
-                                                <span class="badge bg-primary-subtle text-primary">
-                                                    Submitted
-                                                </span>
-                                            {% else %}
-                                                <span class="badge bg-warning-subtle text-warning-emphasis">
-                                                    Not Submitted
-                                                </span>
-                                            {% endif %}
-                                        </td>
-
-                                        <td>
-                                            {% if submission and submission.marked_at %}
-                                                <strong>
-                                                    {{ submission.marks }}/{{ assessment.max_marks }}
-                                                </strong>
-                                            {% else %}
-                                                <span class="text-muted">--</span>
-                                            {% endif %}
-                                        </td>
-
-                                        <td class="text-end pe-3">
-
-                                            {% if submission and submission.marked_at %}
-
-                                                <button type="button"
-                                                        class="btn btn-sm btn-outline-secondary"
-                                                        data-bs-toggle="modal"
-                                                        data-bs-target="#feedbackModal{{ assessment.pk }}">
-                                                    View Feedback
-                                                </button>
-
-                                            {% elif submission and submission.submitted_at %}
-
-                                                <span class="small text-muted">
-                                                    Awaiting marking
-                                                </span>
-
-                                            {% elif assessment.due_date and now > assessment.due_date %}
-
-                                                <span class="small text-danger">
-                                                    Deadline passed
-                                                </span>
-
-                                            {% else %}
-
-                                                <a href="{% url 'academics:student_assessment_submit' assessment_id=assessment.pk enrollment_id=enrollment.pk %}"
-                                                   class="btn btn-sm btn-primary">
-                                                    {% if submission %}
-                                                        Update Submission
-                                                    {% else %}
-                                                        Submit Work
-                                                    {% endif %}
-                                                </a>
-
-                                            {% endif %}
-
-                                        </td>
-
-                                    </tr>
-
-                                {% endwith %}
-
-                            {% endfor %}
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-            {% else %}
-
-                <div class="text-center py-5">
-
-                    <i class="bi bi-journal-text fs-1 text-muted"></i>
-
-                    <h6 class="fw-bold mt-3">
-                        No Assessments Available
-                    </h6>
-
-                    <p class="text-muted mb-0">
-                        Your teacher has not published any assessments for this unit yet.
-                    </p>
-
-                </div>
-
-            {% endif %}
-
-        </div>
-
+        <a href="{% url 'students:my_units' %}" class="btn btn-sm btn-light border rounded-3">
+            ← My Units
+        </a>
     </div>
 
+    <!-- Compact Grade Summary Strip -->
+    <div class="content-card p-3 mb-3">
+        <div class="row g-2 align-items-center">
+            <div class="col-6 col-md-3">
+                <div class="small text-muted">Total Marks</div>
+                <div class="fs-5 fw-bold">{{ grade.total_marks|default:"0.00" }} / 100</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="small text-muted">Grade</div>
+                <div class="fs-5 fw-bold text-primary">{{ grade.grade|default:"—" }}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="small text-muted">Status</div>
+                <div class="fw-semibold">{{ grade.status|default:"In Progress" }}</div>
+            </div>
+            <div class="col-6 col-md-3 text-md-end">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Filter student coursework">
+                    <button type="button" class="btn btn-primary student-filter-btn" data-filter="all">All</button>
+                    <button type="button" class="btn btn-outline-secondary student-filter-btn" data-filter="pending">To Do</button>
+                    <button type="button" class="btn btn-outline-secondary student-filter-btn" data-filter="done">Done</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Coursework Table -->
+    <div class="content-card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="studentCourseworkTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>Coursework</th>
+                        <th>Due</th>
+                        <th>Status</th>
+                        <th>Score</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in assessments %}
+                        {% with sub=item.my_submissions.0 %}
+                            {% if sub and sub.marked_at %}
+                                <tr data-bucket="done">
+                            {% elif sub and sub.submitted_at %}
+                                <tr data-bucket="done">
+                            {% elif item.due_date and now > item.due_date %}
+                                <tr data-bucket="done">
+                            {% else %}
+                                <tr data-bucket="pending">
+                            {% endif %}
+                                <td>
+                                    <div class="fw-semibold">{{ item.get_assessment_type_display }}</div>
+                                    {% if item.instructions %}
+                                        <div class="small text-muted text-truncate" style="max-width: 320px;">
+                                            {{ item.instructions }}
+                                        </div>
+                                    {% endif %}
+                                </td>
+                                <td class="small">
+                                    {% if item.due_date %}
+                                        {{ item.due_date|date:"d M, H:i" }}
+                                    {% else %}
+                                        <span class="text-muted">Open</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if sub and sub.marked_at %}
+                                        <span class="badge bg-success-subtle text-success rounded-pill">Marked</span>
+                                    {% elif sub and sub.submitted_at %}
+                                        <span class="badge bg-info-subtle text-info rounded-pill">Submitted</span>
+                                    {% elif item.due_date and now > item.due_date %}
+                                        <span class="badge bg-danger-subtle text-danger rounded-pill">Closed</span>
+                                    {% else %}
+                                        <span class="badge bg-warning-subtle text-warning rounded-pill">Waiting to Do</span>
+                                    {% endif %}
+                                </td>
+                                <td class="fw-semibold">
+                                    {% if sub and sub.marks is not None %}
+                                        {{ sub.marks }} / {{ item.max_marks }}
+                                    {% else %}
+                                        <span class="text-muted">— / {{ item.max_marks }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    {% if sub and sub.marked_at %}
+                                        <span class="small text-muted">Graded</span>
+                                    {% elif item.due_date and now > item.due_date %}
+                                        <span class="small text-muted">Deadline passed</span>
+                                    {% else %}
+                                        <a
+                                            href="{% url 'academics:student_assessment_submit' item.pk enrollment.pk %}"
+                                            class="btn btn-sm {% if sub and sub.submitted_at %}btn-outline-primary{% else %}btn-primary{% endif %} rounded-3"
+                                        >
+                                            {% if sub and sub.submitted_at %}Update{% else %}Submit{% endif %}
+                                        </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% if sub and sub.feedback %}
+                                <tr class="table-light" data-bucket="done">
+                                    <td colspan="5" class="py-2 px-3 small">
+                                        <strong>Feedback:</strong> {{ sub.feedback }}
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        {% endwith %}
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">
+                                No published coursework yet for this unit.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
 
-
-<!-- Feedback modals -->
-
-{% for assessment in assessments %}
-
-    {% with submission=assessment.my_submissions.0 %}
-
-        {% if submission and submission.marked_at %}
-
-            <div class="modal fade"
-                 id="feedbackModal{{ assessment.pk }}"
-                 tabindex="-1"
-                 aria-hidden="true">
-
-                <div class="modal-dialog modal-dialog-centered">
-
-                    <div class="modal-content">
-
-                        <div class="modal-header">
-                            <h5 class="modal-title fw-bold">
-                                Assessment Feedback
-                            </h5>
-
-                            <button type="button"
-                                    class="btn-close"
-                                    data-bs-dismiss="modal">
-                            </button>
-                        </div>
-
-                        <div class="modal-body">
-
-                            <div class="mb-3">
-                                <div class="small text-muted">Assessment</div>
-                                <strong>
-                                    {{ assessment.get_assessment_type_display }}
-                                </strong>
-                            </div>
-
-                            <div class="mb-3">
-                                <div class="small text-muted">Your Marks</div>
-                                <h4 class="fw-bold">
-                                    {{ submission.marks }}/{{ assessment.max_marks }}
-                                </h4>
-                            </div>
-
-                            <div>
-                                <div class="small text-muted mb-2">
-                                    Teacher Feedback
-                                </div>
-
-                                <div class="border rounded p-3">
-                                    {{ submission.feedback|default:"No feedback provided." }}
-                                </div>
-                            </div>
-
-                        </div>
-
-                        <div class="modal-footer">
-                            <button type="button"
-                                    class="btn btn-secondary btn-sm"
-                                    data-bs-dismiss="modal">
-                                Close
-                            </button>
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        {% endif %}
-
-    {% endwith %}
-
-{% endfor %}
-
+<script>
+    (function () {
+        const buttons = document.querySelectorAll(".student-filter-btn");
+        const rows = document.querySelectorAll("#studentCourseworkTable tbody tr[data-bucket]");
+        buttons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const filter = btn.dataset.filter;
+                buttons.forEach((b) => {
+                    b.classList.toggle("btn-primary", b === btn);
+                    b.classList.toggle("btn-outline-secondary", b !== btn);
+                });
+                rows.forEach((row) => {
+                    row.style.display = (filter === "all" || row.dataset.bucket === filter) ? "" : "none";
+                });
+            });
+        });
+    })();
+</script>
 {% endblock %}

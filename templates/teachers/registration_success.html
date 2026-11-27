@@ -1,125 +1,122 @@
-
 {% extends "base.html" %}
 
-{% block title %}Teacher Registered - Uzima{% endblock %}
+{% block title %}Teacher Registered | Uzima{% endblock %}
 
 {% block content %}
 <div class="container py-4">
+    <div class="card border-0 shadow-sm mx-auto" style="max-width: 750px;">
+        <div class="card-body p-4">
 
-    <div class="row justify-content-center">
-        <div class="col-lg-7">
+            <div class="text-center mb-4">
+                <div class="text-success mb-2">
+                    <i class="bi bi-check-circle-fill" style="font-size: 3rem;"></i>
+                </div>
 
-            <div class="card border-0 shadow-sm">
-                <div class="card-body p-4 p-md-5">
+                <h3>Teacher Registered Successfully</h3>
 
-                    <div class="text-center mb-4">
-                        <div class="rounded-circle bg-success-subtle text-success
-                                    d-inline-flex align-items-center justify-content-center mb-3"
-                             style="width:70px;height:70px;font-size:30px;">
-                            <i class="bi bi-check-lg"></i>
-                        </div>
+                <p class="text-muted mb-0">
+                    The teacher account and teaching profile have been created.
+                </p>
+            </div>
 
-                        <h3 class="fw-bold">Teacher Registered Successfully</h3>
+            <div class="alert alert-success">
+                <strong>Employee Number</strong>
+                <div class="fs-4 fw-bold">{{ employee_number }}</div>
+            </div>
 
-                        <p class="text-muted mb-0">
-                            The teacher's account and profile have been created.
-                        </p>
-                    </div>
+            <h5 class="mb-3">Teacher Information</h5>
 
-                    <div class="alert alert-warning">
-                        <i class="bi bi-shield-lock me-2"></i>
-                        <strong>Important:</strong>
-                        Copy these login details and provide them securely
-                        to the teacher. This temporary password will not
-                        be displayed again.
-                    </div>
+            <div class="row mb-3">
+                <div class="col-md-6 mb-2">
+                    <label class="form-label fw-semibold">Full Name</label>
+                    <div>{{ teacher.user.get_full_name }}</div>
+                </div>
 
-                    <div class="mb-3">
-                        <label class="form-label text-muted small">
-                            Teacher Name
-                        </label>
-                        <div class="form-control bg-light">
-                            {{ teacher.user.get_full_name }}
-                        </div>
-                    </div>
+                <div class="col-md-6 mb-2">
+                    <label class="form-label fw-semibold">Email</label>
+                    <div>{{ teacher.user.email }}</div>
+                </div>
 
-                    <div class="mb-3">
-                        <label class="form-label text-muted small">
-                            Employee Number
-                        </label>
-                        <div class="input-group">
-                            <input type="text"
-                                   id="employeeNumber"
-                                   class="form-control bg-light"
-                                   value="{{ employee_number }}"
-                                   readonly>
-                            <button type="button"
-                                    class="btn btn-outline-secondary"
-                                    onclick="copyValue('employeeNumber')">
-                                Copy
-                            </button>
-                        </div>
-                    </div>
+                <div class="col-md-6 mb-2">
+                    <label class="form-label fw-semibold">Qualification</label>
+                    <div>{{ teacher.qualification }}</div>
+                </div>
 
-                    <div class="mb-3">
-                        <label class="form-label text-muted small">
+                <div class="col-md-6 mb-2">
+                    <label class="form-label fw-semibold">Date Joined</label>
+                    <div>{{ teacher.date_joined|date:"d M Y" }}</div>
+                </div>
+            </div>
+
+            <hr>
+
+            <h5 class="mb-3">Teacher Login Details</h5>
+
+            <div class="alert alert-warning">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold mb-1" for="teacherUsername">
                             Username
                         </label>
                         <div class="input-group">
-                            <input type="text"
-                                   id="teacherUsername"
-                                   class="form-control bg-light"
-                                   value="{{ username }}"
-                                   readonly>
-                            <button type="button"
-                                    class="btn btn-outline-secondary"
-                                    onclick="copyValue('teacherUsername')">
+                            <input
+                                type="text"
+                                class="form-control fw-bold"
+                                id="teacherUsername"
+                                value="{{ username }}"
+                                readonly
+                            >
+                            <button
+                                class="btn btn-outline-secondary"
+                                type="button"
+                                onclick="copyField('teacherUsername', this)"
+                            >
                                 Copy
                             </button>
                         </div>
                     </div>
 
-                    <div class="mb-4">
-                        <label class="form-label text-muted small">
-                            Temporary Password
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold mb-1" for="teacherTempPassword">
+                            Temporary Password (Email)
                         </label>
                         <div class="input-group">
-                            <input type="text"
-                                   id="temporaryPassword"
-                                   class="form-control bg-light"
-                                   value="{{ temporary_password }}"
-                                   readonly>
-                            <button type="button"
-                                    class="btn btn-outline-secondary"
-                                    onclick="copyValue('temporaryPassword')">
+                            <input
+                                type="text"
+                                class="form-control fw-bold"
+                                id="teacherTempPassword"
+                                value="{{ temporary_password }}"
+                                readonly
+                            >
+                            <button
+                                class="btn btn-outline-secondary"
+                                type="button"
+                                onclick="copyField('teacherTempPassword', this)"
+                            >
                                 Copy
                             </button>
                         </div>
                     </div>
-
-                    <div class="alert alert-info small">
-                        The teacher must change the temporary password
-                        immediately after their first login.
-                    </div>
-
-                    <div class="d-flex flex-wrap gap-2">
-                        <a href="{% url 'teachers:detail' teacher.pk %}"
-                           class="btn btn-primary">
-                            View Teacher Profile
-                        </a>
-
-                        <a href="{% url 'teachers:register' %}"
-                           class="btn btn-outline-primary">
-                            Register Another Teacher
-                        </a>
-
-                        <a href="{% url 'teachers:list' %}"
-                           class="btn btn-outline-secondary">
-                            Teacher List
-                        </a>
-                    </div>
-
                 </div>
+
+                <small class="text-muted d-block mt-2">
+                    Share this username and temporary email password with the teacher.
+                    They can change their password to any password they prefer.
+                </small>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 justify-content-end">
+                <a href="{% url 'teachers:list' %}" class="btn btn-outline-secondary">
+                    Teacher List
+                </a>
+
+                <a href="{% url 'teachers:detail' teacher.pk %}" class="btn btn-outline-primary">
+                    View Teacher Profile
+                </a>
+
+                <a href="{% url 'teachers:register' %}" class="btn btn-primary">
+                    Register Another Teacher
+                </a>
             </div>
 
         </div>
@@ -127,16 +124,28 @@
 </div>
 
 <script>
-function copyValue(elementId) {
+function copyField(elementId, button) {
     const input = document.getElementById(elementId);
+    if (!input) return;
 
-    navigator.clipboard.writeText(input.value).then(() => {
-        alert("Copied successfully.");
-    }).catch(() => {
+    const originalText = button.textContent.trim();
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(input.value).then(() => {
+            button.textContent = "Copied!";
+            setTimeout(() => {
+                button.textContent = originalText;
+            }, 1500);
+        });
+    } else {
         input.select();
+        input.setSelectionRange(0, 99999);
         document.execCommand("copy");
-        alert("Copied successfully.");
-    });
+        button.textContent = "Copied!";
+        setTimeout(() => {
+            button.textContent = originalText;
+        }, 1500);
+    }
 }
 </script>
 {% endblock %}

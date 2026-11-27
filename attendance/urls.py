@@ -39,6 +39,10 @@ urlpatterns = [
         name="student_unit_attendance",
     ),
 
+path("units/<int:offering_id>/desk/", views.attendance_desk, name="desk"),
+path("units/<int:offering_id>/desk/<int:session_id>/", views.attendance_desk, name="desk_session"),
+
+
     # Administrator
     path("admin/", views.admin_attendance, name="admin_attendance"),
 ]

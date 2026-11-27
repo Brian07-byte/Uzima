@@ -1,4 +1,3 @@
-
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -7,8 +6,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
 
-from school.models import CourseUnitOffering
 from attendance.models import AttendanceSession
+from school.models import CourseUnitOffering
 from students.models import UnitEnrollment
 from students.services import (
     eligible_students_for_offering,
@@ -43,6 +42,7 @@ class TeacherListView(TeacherAdminRequiredMixin, View):
                 teachers.filter(employee_number__icontains=search)
                 | teachers.filter(user__first_name__icontains=search)
                 | teachers.filter(user__last_name__icontains=search)
+                | teachers.filter(user__username__icontains=search)
             )
 
         return render(request, "teachers/teacher_list.html", {

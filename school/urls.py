@@ -122,4 +122,5 @@ urlpatterns = [
         views.OfferingDeleteView.as_view(),
         name="offering_delete",
     ),
+    
 ]

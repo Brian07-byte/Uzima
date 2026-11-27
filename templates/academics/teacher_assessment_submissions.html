@@ -1,448 +1,167 @@
 {% extends "base.html" %}
 
-{% block title %}Assessment Marking | Uzima SMS{% endblock %}
+{% block title %}Mark {{ assessment.get_assessment_type_display }} — Uzima{% endblock %}
 
 {% block content %}
-
 <div class="container-fluid px-0">
-
-    <div class="mb-4">
-
-        <a href="{% url 'academics:assessment_management' offering.pk %}"
-           class="small text-decoration-none text-muted">
-            &larr; Back to Assessments
-        </a>
-
-        <div class="mt-3">
-
-            <h4 class="fw-bold mb-1">
-                {{ assessment.get_assessment_type_display }}
-            </h4>
-
-            <p class="text-muted mb-0">
-                {{ offering.course_unit.name }}
-                · {{ offering.course.name }}
-            </p>
-
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <div class="small-muted">{{ offering.course_unit.code }} — {{ offering.course_unit.name }}</div>
+            <h2 class="fw-bold mb-0">
+                {{ assessment.get_assessment_type_display }} Bulk Marking Desk
+                <span class="badge bg-primary-subtle text-primary fs-6 align-middle ms-1">Max {{ assessment.max_marks }}</span>
+            </h2>
         </div>
 
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="badge bg-info-subtle text-info px-3 py-2">Submitted: {{ submitted_count }}</span>
+            <span class="badge bg-warning-subtle text-warning px-3 py-2">Pending Mark: {{ unmarked_count }}</span>
+            <span class="badge bg-success-subtle text-success px-3 py-2">Marked: {{ marked_count }}</span>
+            <a href="{% url 'academics:assessment_management' offering.pk %}" class="btn btn-sm btn-light border rounded-3">
+                ← Back to Assessments
+            </a>
+        </div>
     </div>
 
-    <div class="row g-3 mb-4">
-
-        <div class="col-md-4">
-            <div class="card content-card h-100">
-                <div class="card-body">
-                    <div class="small text-muted">Submitted</div>
-                    <div class="fs-3 fw-bold">
-                        {{ submitted_count }}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card content-card h-100">
-                <div class="card-body">
-                    <div class="small text-muted">Marked</div>
-                    <div class="fs-3 fw-bold">
-                        {{ marked_count }}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card content-card h-100">
-                <div class="card-body">
-                    <div class="small text-muted">Awaiting Marking</div>
-                    <div class="fs-3 fw-bold">
-                        {{ unmarked_count }}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-    <div class="card content-card">
-
-        <div class="card-header bg-white py-3">
-
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-
-                <div>
-                    <h5 class="fw-bold mb-1">
-                        Student Submissions
-                    </h5>
-
-                    <p class="small text-muted mb-0">
-                        Maximum marks: {{ assessment.max_marks }}
-                    </p>
-                </div>
-
-                <div style="min-width: 230px; max-width: 350px; width: 100%;">
-                    <input type="search"
-                           id="studentSearch"
-                           class="form-control"
-                           placeholder="Search name or admission number">
-                </div>
-
-            </div>
-
+    <!-- Search Filter & Main Save Button -->
+    <div class="content-card p-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <input
+                type="search"
+                id="submissionSearch"
+                class="form-control rounded-3"
+                placeholder="Filter by admission number or name..."
+                style="max-width: 300px;"
+            >
+            <button type="submit" form="bulkMarkForm" class="btn btn-success rounded-3 px-4 fw-semibold">
+                <i class="bi bi-check2-all me-1"></i>Save All Marks
+            </button>
         </div>
 
         <form method="post" id="bulkMarkForm">
-
             {% csrf_token %}
-
-            <div class="card-body p-0">
-
-                {% if student_rows %}
-
-                    <div class="table-responsive">
-
-                        <table class="table table-hover align-middle mb-0"
-                               id="markingTable">
-
-                            <thead class="table-light">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="submissionsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Student</th>
+                            <th>Submitted</th>
+                            <th>Answer</th>
+                            <th style="width: 140px;">Marks (/{{ assessment.max_marks }})</th>
+                            <th>Feedback</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in student_rows %}
+                            {% with sub=row.submission st=row.enrollment.student %}
                                 <tr>
-                                    <th class="ps-3">Student</th>
-                                    <th>Admission Number</th>
-                                    <th>Submitted Work</th>
-                                    <th style="min-width: 150px;">
-                                        Marks / {{ assessment.max_marks }}
-                                    </th>
-                                    <th style="min-width: 220px;">
-                                        Feedback
-                                    </th>
-                                    <th>Status</th>
+                                    <td>
+                                        <div class="fw-semibold">{{ st.user.get_full_name|default:st.user.username }}</div>
+                                        <div class="small text-muted">{{ st.admission_number }}</div>
+                                    </td>
+                                    <td class="small">{{ sub.submitted_at|date:"d M, H:i" }}</td>
+                                    <td>
+                                        <!-- Opens Answer Preview Modal -->
+                                        <button
+                                            type="button"
+                                            class="btn btn-sm btn-outline-secondary rounded-3 view-answer-btn"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#answerModal"
+                                            data-student="{{ st.user.get_full_name|default:st.user.username }} ({{ st.admission_number }})"
+                                            data-answer="{{ sub.answer_text|default:'No text answer provided.'|escape }}"
+                                            data-file="{% if sub.attachment %}{{ sub.attachment.url }}{% endif %}"
+                                        >
+                                            View Work
+                                        </button>
+                                    </td>
+                                    <td>
+                                        <!-- INLINE MARKS INPUT -->
+                                        <input
+                                            type="number"
+                                            name="marks_{{ sub.pk }}"
+                                            value="{{ sub.marks|default_if_none:'' }}"
+                                            class="form-control form-control-sm"
+                                            step="0.01"
+                                            min="0"
+                                            max="{{ assessment.max_marks }}"
+                                            required
+                                        />
+                                    </td>
+                                    <td>
+                                        <!-- INLINE FEEDBACK INPUT -->
+                                        <input
+                                            type="text"
+                                            name="feedback_{{ sub.pk }}"
+                                            value="{{ sub.feedback }}"
+                                            class="form-control form-control-sm"
+                                            placeholder="Optional feedback..."
+                                        />
+                                    </td>
                                 </tr>
-                            </thead>
-
-                            <tbody>
-
-                                {% for row in student_rows %}
-
-                                    <tr class="student-row">
-
-                                        <td class="ps-3 student-name">
-                                            <div class="fw-semibold">
-                                                {{ row.enrollment.student.user.get_full_name|default:row.enrollment.student.user.username }}
-                                            </div>
-                                        </td>
-
-                                        <td class="student-admission">
-                                            {{ row.enrollment.student.admission_number }}
-                                        </td>
-
-                                        <td>
-
-                                            <button type="button"
-                                                    class="btn btn-sm btn-outline-primary view-work-button"
-                                                    data-bs-toggle="modal"
-                                                    data-bs-target="#submissionModal"
-                                                    data-answer="{{ row.submission.answer_text|default:'' }}"
-                                                    data-file-url="{% if row.submission.attachment %}{{ row.submission.attachment.url }}{% endif %}"
-                                                    data-file-name="{% if row.submission.attachment %}{{ row.submission.attachment.name|cut:'academics/submissions/' }}{% endif %}"
-                                                    data-student="{{ row.enrollment.student.user.get_full_name|default:row.enrollment.student.user.username }}">
-
-                                                <i class="bi bi-eye me-1"></i>
-                                                View Answer
-
-                                            </button>
-
-                                            {% if row.submission.attachment %}
-                                                <div class="small text-muted mt-1">
-                                                    Attachment available
-                                                </div>
-                                            {% endif %}
-
-                                        </td>
-
-                                        <td>
-
-                                            <input type="number"
-                                                   name="marks_{{ row.submission.pk }}"
-                                                   class="form-control form-control-sm"
-                                                   min="0"
-                                                   max="{{ assessment.max_marks }}"
-                                                   step="0.01"
-                                                   value="{{ row.submission.marks|default_if_none:'' }}"
-                                                   placeholder="0 - {{ assessment.max_marks }}"
-                                                   required>
-
-                                        </td>
-
-                                        <td>
-
-                                            <textarea name="feedback_{{ row.submission.pk }}"
-                                                      class="form-control form-control-sm"
-                                                      rows="1"
-                                                      placeholder="Optional feedback">{{ row.submission.feedback }}</textarea>
-
-                                        </td>
-
-                                        <td>
-
-                                            {% if row.submission.marked_at %}
-                                                <span class="badge bg-success-subtle text-success">
-                                                    Marked
-                                                </span>
-                                            {% else %}
-                                                <span class="badge bg-warning-subtle text-warning-emphasis">
-                                                    Pending
-                                                </span>
-                                            {% endif %}
-
-                                        </td>
-
-                                    </tr>
-
-                                {% endfor %}
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
-
-                {% else %}
-
-                    <div class="text-center py-5">
-
-                        <i class="bi bi-inbox fs-1 text-muted"></i>
-
-                        <h6 class="fw-bold mt-3">
-                            No submissions yet
-                        </h6>
-
-                        <p class="text-muted mb-0">
-                            Students who submit this assessment will appear here.
-                        </p>
-
-                    </div>
-
-                {% endif %}
-
+                            {% endwith %}
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">
+                                    No student submissions yet for this assessment.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
-
-            {% if student_rows %}
-
-                <div class="card-footer bg-white py-3">
-
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-
-                        <small class="text-muted">
-                            Enter marks for all listed students before saving.
-                        </small>
-
-                        <button type="submit"
-                                class="btn btn-primary"
-                                id="saveMarksButton">
-
-                            <i class="bi bi-save me-1"></i>
-                            Save All Marks
-
-                        </button>
-
-                    </div>
-
-                </div>
-
-            {% endif %}
-
         </form>
-
     </div>
-
 </div>
 
-
-<!-- Student submission modal -->
-
-<div class="modal fade"
-     id="submissionModal"
-     tabindex="-1"
-     aria-labelledby="submissionModalLabel"
-     aria-hidden="true">
-
+<!-- Answer Preview Modal -->
+<div class="modal fade" id="answerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
-
-        <div class="modal-content">
-
+        <div class="modal-content rounded-4 border-0">
             <div class="modal-header">
-
-                <div>
-                    <h5 class="modal-title fw-bold"
-                        id="submissionModalLabel">
-                        Student Submission
-                    </h5>
-
-                    <small class="text-muted"
-                           id="submissionStudentName"></small>
-                </div>
-
-                <button type="button"
-                        class="btn-close"
-                        data-bs-dismiss="modal"
-                        aria-label="Close">
-                </button>
-
+                <h5 class="modal-title fw-bold" id="answerModalTitle">Submission</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-
             <div class="modal-body">
-
-                <h6 class="fw-bold mb-2">Written Answer</h6>
-
-                <div class="border rounded p-3 mb-4"
-                     style="min-height: 100px; white-space: pre-wrap;"
-                     id="submissionAnswer">
-                </div>
-
-                <div id="submissionAttachmentSection"
-                     class="d-none">
-
-                    <h6 class="fw-bold mb-2">Attached Work</h6>
-
-                    <a href="#"
-                       id="submissionAttachment"
-                       target="_blank"
-                       rel="noopener"
-                       class="btn btn-outline-primary btn-sm">
-
-                        <i class="bi bi-file-earmark-arrow-down me-1"></i>
-                        Open Attachment
-
+                <div id="answerModalText" class="mb-3" style="white-space: pre-line;"></div>
+                <div id="answerModalFileWrap" class="d-none">
+                    <a id="answerModalFileLink" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-3">
+                        <i class="bi bi-paperclip me-1"></i>Download Attachment
                     </a>
-
-                    <p class="small text-muted mt-2 mb-0"
-                       id="submissionFileName">
-                    </p>
-
                 </div>
-
             </div>
-
-            <div class="modal-footer">
-
-                <button type="button"
-                        class="btn btn-secondary"
-                        data-bs-dismiss="modal">
-                    Close
-                </button>
-
-            </div>
-
         </div>
-
     </div>
-
 </div>
 
-
+<!-- Script for Search Filter & Modal Data -->
 <script>
-document.addEventListener("DOMContentLoaded", function () {
-
-    const searchInput = document.getElementById("studentSearch");
-    const tableRows = document.querySelectorAll(".student-row");
-
-    if (searchInput) {
-        searchInput.addEventListener("input", function () {
-
-            const searchValue = this.value.toLowerCase().trim();
-
-            tableRows.forEach(function (row) {
-
-                const name = row.querySelector(".student-name")
-                    .textContent.toLowerCase();
-
-                const admission = row.querySelector(".student-admission")
-                    .textContent.toLowerCase();
-
-                const matches =
-                    name.includes(searchValue) ||
-                    admission.includes(searchValue);
-
-                row.style.display = matches ? "" : "none";
-
+    (function () {
+        const searchInput = document.getElementById("submissionSearch");
+        const rows = document.querySelectorAll("#submissionsTable tbody tr");
+        if (searchInput) {
+            searchInput.addEventListener("input", function () {
+                const q = this.value.toLowerCase().trim();
+                rows.forEach((tr) => {
+                    if (tr.querySelector("td[colspan]")) return;
+                    tr.style.display = tr.textContent.toLowerCase().includes(q) ? "" : "none";
+                });
             });
+        }
 
+        document.querySelectorAll(".view-answer-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                document.getElementById("answerModalTitle").textContent = btn.dataset.student;
+                document.getElementById("answerModalText").textContent = btn.dataset.answer;
+                const fileWrap = document.getElementById("answerModalFileWrap");
+                const fileLink = document.getElementById("answerModalFileLink");
+                if (btn.dataset.file) {
+                    fileLink.href = btn.dataset.file;
+                    fileWrap.classList.remove("d-none");
+                } else {
+                    fileWrap.classList.add("d-none");
+                }
+            });
         });
-    }
-
-
-    const submissionModal = document.getElementById("submissionModal");
-
-    if (submissionModal) {
-
-        submissionModal.addEventListener("show.bs.modal", function (event) {
-
-            const button = event.relatedTarget;
-
-            const answer = button.getAttribute("data-answer") || "";
-            const fileUrl = button.getAttribute("data-file-url") || "";
-            const fileName = button.getAttribute("data-file-name") || "";
-            const studentName = button.getAttribute("data-student") || "";
-
-            document.getElementById("submissionStudentName").textContent =
-                studentName;
-
-            document.getElementById("submissionAnswer").textContent =
-                answer || "No written answer was provided.";
-
-            const attachmentSection = document.getElementById(
-                "submissionAttachmentSection"
-            );
-
-            const attachmentLink = document.getElementById(
-                "submissionAttachment"
-            );
-
-            const attachmentName = document.getElementById(
-                "submissionFileName"
-            );
-
-            if (fileUrl) {
-
-                attachmentSection.classList.remove("d-none");
-
-                attachmentLink.href = fileUrl;
-                attachmentName.textContent = fileName;
-
-            } else {
-
-                attachmentSection.classList.add("d-none");
-
-                attachmentLink.removeAttribute("href");
-                attachmentName.textContent = "";
-
-            }
-
-        });
-
-    }
-
-
-    const bulkForm = document.getElementById("bulkMarkForm");
-
-    if (bulkForm) {
-
-        bulkForm.addEventListener("submit", function (event) {
-
-            const confirmed = confirm(
-                "Save marks for all submitted students?"
-            );
-
-            if (!confirmed) {
-                event.preventDefault();
-            }
-
-        });
-
-    }
-
-});
+    })();
 </script>
-
 {% endblock %}

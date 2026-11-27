@@ -1,101 +1,253 @@
 {% extends "base.html" %}
 
-{% block title %}Unit Assessments | Uzima SMS{% endblock %}
+{% block title %}{{ offering.course_unit.name }} | Assessments{% endblock %}
 
 {% block content %}
-
 <div class="container-fluid px-0">
 
-    <div class="mb-4">
-        <a href="{% url 'teachers:unit_detail' offering.pk %}"
-           class="small text-decoration-none text-muted">
-            &larr; Back to Unit Workspace
-        </a>
+    <!-- Unit heading -->
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+        <div>
+            <a href="{% url 'teachers:units' %}" class="small text-decoration-none text-muted">
+                <i class="bi bi-arrow-left me-1"></i>
+                Back to My Teaching Units
+            </a>
 
-        <div class="mt-3">
-            <h4 class="fw-bold mb-1">Assessments</h4>
+            <div class="mt-2">
+                <span class="badge text-bg-primary">{{ offering.course_unit.code }}</span>
+                {% if offering.is_active %}
+                    <span class="badge bg-success-subtle text-success">Active offering</span>
+                {% else %}
+                    <span class="badge bg-secondary-subtle text-secondary">Inactive offering</span>
+                {% endif %}
+            </div>
 
+            <h3 class="fw-bold mt-2 mb-1">{{ offering.course_unit.name }}</h3>
             <p class="text-muted mb-0">
-                {{ offering.course_unit.name }}
-                · {{ offering.course.name }}
-                · {{ offering.academic_year.name }}
-                · {{ offering.semester.name }}
+                {{ offering.course.name }} · {{ offering.academic_year.name }} · {{ offering.semester.name }} · Year {{ offering.study_year }}
             </p>
         </div>
     </div>
 
-    <div class="row g-3">
+    <!-- Unit navigation tabs -->
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'teachers:unit_detail' offering.pk %}?tab=overview">
+                <i class="bi bi-grid me-1"></i>Overview
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'teachers:unit_detail' offering.pk %}?tab=students">
+                <i class="bi bi-people me-1"></i>Students
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'teachers:unit_detail' offering.pk %}?tab=attendance">
+                <i class="bi bi-calendar-check me-1"></i>Attendance
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link active" href="{% url 'academics:teacher_unit_assessments' offering.pk %}">
+                <i class="bi bi-journal-text me-1"></i>Assessments
+            </a>
+        </li>
+    </ul>
 
-        <div class="col-md-6">
+    <!-- Split Coursework Desk -->
+    <div class="row g-3 align-items-start">
 
-            <div class="card content-card h-100">
-                <div class="card-body p-4">
+        <!-- LEFT: Quick Create Assessment -->
+        {% if can_manage %}
+        <div class="col-lg-4">
+            <div class="content-card p-3">
+                <h5 class="fw-bold mb-2">Quick Create Assessment</h5>
 
-                    <div class="mb-3">
-                        <i class="bi bi-journal-plus fs-2"></i>
+                <form method="post" action="{% url 'academics:assessment_create' offering.pk %}" novalidate>
+                    {% csrf_token %}
+
+                    <div class="mb-2">
+                        <label for="quickAssessmentType" class="form-label fw-semibold">Assessment Type</label>
+                        <select name="assessment_type" id="quickAssessmentType" class="form-select" required>
+                            <option value="">Choose assessment</option>
+                            <option value="CAT1">CAT 1 (5 pts)</option>
+                            <option value="CAT2">CAT 2 (5 pts)</option>
+                            <option value="ASSIGNMENT1">Assignment 1 (10 pts)</option>
+                            <option value="ASSIGNMENT2">Assignment 2 (10 pts)</option>
+                            <option value="EXAM">Final Exam (70 pts)</option>
+                        </select>
                     </div>
 
-                    <h5 class="fw-bold mb-2">
-                        Create Assessments
-                    </h5>
+                    <div class="mb-2">
+                        <label for="quickDueDate" class="form-label fw-semibold">Due Date &amp; Time</label>
+                        <input type="datetime-local" name="due_date" id="quickDueDate" class="form-control">
+                    </div>
 
-                    <p class="text-muted mb-4">
-                        Create assessment drafts, publish them for students,
-                        and manage student submissions.
-                    </p>
+                    <div class="mb-3">
+                        <label for="quickInstructions" class="form-label fw-semibold">Instructions</label>
+                        <textarea name="instructions" id="quickInstructions" rows="3" class="form-control" placeholder="Enter assessment instructions..."></textarea>
+                    </div>
 
-                    {% if can_manage %}
-                        <a href="{% url 'academics:assessment_management' offering.pk %}"
-                           class="btn btn-primary">
-                            Open Assessments
-                        </a>
-                    {% else %}
-                        <button class="btn btn-secondary" disabled>
-                            Teacher Access Only
+                    <div class="d-grid gap-2">
+                        <button type="submit" name="publish_now" value="1" class="btn btn-primary rounded-3 fw-semibold">
+                            Save &amp; Publish Now
                         </button>
-                    {% endif %}
-
-                </div>
+                        <button type="submit" class="btn btn-light border rounded-3 fw-semibold">
+                            Save as Draft
+                        </button>
+                    </div>
+                </form>
             </div>
-
         </div>
+        {% endif %}
 
-        <div class="col-md-6">
+        <!-- RIGHT: Coursework & Pending Marking -->
+        <div class="{% if can_manage %}col-lg-8{% else %}col-12{% endif %}">
+            <div class="content-card p-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <h5 class="fw-bold mb-0">Coursework &amp; Pending Marking</h5>
+                    {% if selected_assessment and not selected_assessment.is_published and can_manage %}
+                        <form method="post" action="{% url 'academics:assessment_publish' selected_assessment.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-success rounded-3">
+                                Publish {{ selected_assessment.get_assessment_type_display }}
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
 
-            <div class="card content-card h-100">
-                <div class="card-body p-4">
+                <!-- Coursework Pills in a Straight Line -->
+                <div class="d-flex flex-nowrap overflow-auto gap-2 pb-2 mb-3 border-bottom">
+                    {% for item in assessments %}
+                        <a
+                            href="?assessment={{ item.pk }}"
+                            class="btn text-start rounded-3 px-3 py-2 flex-shrink-0 {% if selected_assessment and item.pk == selected_assessment.pk %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+                        >
+                            <div class="fw-semibold small">{{ item.get_assessment_type_display }}</div>
+                            <div class="small {% if not selected_assessment or item.pk != selected_assessment.pk %}text-muted{% endif %}">
+                                {% if item.is_published %}
+                                    Published{% if item.pending_count %} ({{ item.pending_count }} Pending){% endif %}
+                                {% else %}
+                                    Draft
+                                {% endif %}
+                            </div>
+                        </a>
+                    {% empty %}
+                        <div class="text-muted small py-2">
+                            No assessments created yet. Use <strong>Quick Create Assessment</strong> on the left to add one.
+                        </div>
+                    {% endfor %}
+                </div>
 
-                    <div class="mb-3">
-                        <i class="bi bi-journal-check fs-2"></i>
+                <!-- Search + Save All Marks -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
+                        <span class="fw-bold">
+                            {% if selected_assessment %}
+                                Student Submissions - {{ selected_assessment.get_assessment_type_display }} (Max {{ selected_assessment.max_marks }})
+                            {% else %}
+                                Student Submissions
+                            {% endif %}
+                        </span>
+                        <input
+                            type="search"
+                            id="studentSearchInput"
+                            class="form-control form-control-sm rounded-3"
+                            placeholder="Search student or admission no..."
+                            style="max-width: 240px;"
+                        >
                     </div>
 
-                    <h5 class="fw-bold mb-2">
-                        Unit Gradebook
-                    </h5>
-
-                    <p class="text-muted mb-4">
-                        View student marks, calculated unit grades,
-                        and assessment marking progress.
-                    </p>
-
-                    {% if can_manage %}
-                        <a href="{% url 'academics:teacher_unit_gradebook' offering.pk %}"
-                           class="btn btn-outline-primary">
-                            Open Gradebook
-                        </a>
-                    {% else %}
-                        <button class="btn btn-secondary" disabled>
-                            Teacher Access Only
+                    {% if can_manage and selected_assessment %}
+                        <button type="submit" form="deskBulkMarkForm" class="btn btn-primary rounded-3 px-3 fw-semibold">
+                            Save All Marks
                         </button>
                     {% endif %}
-
                 </div>
-            </div>
 
+                <!-- Students Table -->
+                <form method="post" id="deskBulkMarkForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="bulk_mark">
+                    {% if selected_assessment %}
+                        <input type="hidden" name="assessment_id" value="{{ selected_assessment.pk }}">
+                    {% endif %}
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" id="courseworkStudentsTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Student Name</th>
+                                    <th>Admission Number</th>
+                                    <th>Submission Status</th>
+                                    <th style="width: 105px;">Score</th>
+                                    <th>Feedback</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in student_rows %}
+                                    <tr class="student-filter-row">
+                                        <td class="fw-semibold">{{ row.student.user.get_full_name|default:row.student.user.username }}</td>
+                                        <td class="small">{{ row.student.admission_number }}</td>
+                                        <td>
+                                            {% if row.has_submitted %}
+                                                <span class="badge bg-success-subtle text-success rounded-pill">Submitted</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Not Submitted</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <input
+                                                type="number"
+                                                name="marks_{{ row.submission_id }}"
+                                                value="{{ row.default_score }}"
+                                                class="form-control form-control-sm"
+                                                step="0.01"
+                                                min="0"
+                                                {% if selected_assessment %}max="{{ selected_assessment.max_marks }}"{% endif %}
+                                                {% if not row.submission_id or not selected_assessment.is_published %}disabled{% endif %}
+                                            >
+                                        </td>
+                                        <td>
+                                            <input
+                                                type="text"
+                                                name="feedback_{{ row.submission_id }}"
+                                                value="{{ row.default_feedback }}"
+                                                class="form-control form-control-sm"
+                                                placeholder="Feedback..."
+                                                {% if not row.submission_id or not selected_assessment.is_published %}disabled{% endif %}
+                                            >
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="5" class="text-center py-4 text-muted">
+                                            No students enrolled in this unit yet.
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </form>
+
+            </div>
         </div>
 
     </div>
-
 </div>
 
+<script>
+    (function () {
+        const searchInput = document.getElementById("studentSearchInput");
+        const rows = document.querySelectorAll("#courseworkStudentsTable tbody tr.student-filter-row");
+        if (searchInput) {
+            searchInput.addEventListener("input", function () {
+                const q = this.value.toLowerCase().trim();
+                rows.forEach((tr) => {
+                    tr.style.display = tr.textContent.toLowerCase().includes(q) ? "" : "none";
+                });
+            });
+        }
+    })();
+</script>
 {% endblock %}

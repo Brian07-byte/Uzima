@@ -1,21 +1,20 @@
-
 import calendar
 from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, F, OuterRef, Q, Subquery, Sum
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils import timezone
 
 from academics.models import Assessment, AssessmentSubmission
 from academics.services import calculate_unit_grade
 from attendance.models import AttendanceRecord, AttendanceSession
-from finance.models import FinancialTransaction
-from finance.services import get_student_balance
+from finance.models import FeeInvoice, FinancialTransaction
+from finance.services import get_invoice_balance, get_student_balance
 from risk_predictions.models import RiskPrediction
-from risk_predictions.services.prediction_engine import (
-    generate_unit_risk_prediction,
+from risk_predictions.services import (
+    evaluate_pre_exam_risk as generate_unit_risk_prediction,
 )
 from school.models import AcademicYear, Course, CourseUnitOffering
 from students.models import Student, StudentEnrollment, UnitEnrollment
@@ -135,9 +134,13 @@ def _academic_performance():
 
 
 def _latest_risk_distribution():
-    latest_prediction_id = RiskPrediction.objects.filter(
-        unit_enrollment_id=OuterRef("unit_enrollment_id"),
-    ).order_by("-generated_at", "-pk").values("pk")[:1]
+    latest_prediction_id = (
+        RiskPrediction.objects.filter(
+            unit_enrollment_id=OuterRef("unit_enrollment_id"),
+        )
+        .order_by("-generated_at", "-pk")
+        .values("pk")[:1]
+    )
 
     latest_predictions = RiskPrediction.objects.filter(
         pk=Subquery(latest_prediction_id),
@@ -159,10 +162,7 @@ def _latest_risk_distribution():
         total=Count("pk")
     )
 
-    by_level = {
-        row["risk_level"]: row["total"]
-        for row in counts
-    }
+    by_level = {row["risk_level"]: row["total"] for row in counts}
 
     levels = [
         (RiskPrediction.RiskLevel.HIGH, "High"),
@@ -172,12 +172,9 @@ def _latest_risk_distribution():
     ]
 
     return {
-        "labels": [
-            label for value, label in levels if by_level.get(value, 0)
-        ],
+        "labels": [label for value, label in levels if by_level.get(value, 0)],
         "values": [
-            by_level[value] for value, label in levels
-            if by_level.get(value, 0)
+            by_level[value] for value, label in levels if by_level.get(value, 0)
         ],
         "high": by_level.get(RiskPrediction.RiskLevel.HIGH, 0),
         "medium": by_level.get(RiskPrediction.RiskLevel.MEDIUM, 0),
@@ -199,10 +196,13 @@ def _finance_summary():
         credit_total=Sum("credit"),
     )
 
-    payment_total = confirmed.filter(
-        transaction_type=FinancialTransaction.TransactionType.PAYMENT,
-        reversals__isnull=True,
-    ).aggregate(total=Sum("credit"))["total"] or ZERO
+    payment_total = (
+        confirmed.filter(
+            transaction_type=FinancialTransaction.TransactionType.PAYMENT,
+            reversals__isnull=True,
+        ).aggregate(total=Sum("credit"))["total"]
+        or ZERO
+    )
 
     debits = totals["debit_total"] or ZERO
     credits = totals["credit_total"] or ZERO
@@ -221,13 +221,16 @@ def _monthly_collections():
     values = []
 
     for year, month in window:
-        total = FinancialTransaction.objects.filter(
-            status=FinancialTransaction.Status.CONFIRMED,
-            transaction_type=FinancialTransaction.TransactionType.PAYMENT,
-            reversals__isnull=True,
-            transaction_date__year=year,
-            transaction_date__month=month,
-        ).aggregate(total=Sum("credit"))["total"] or ZERO
+        total = (
+            FinancialTransaction.objects.filter(
+                status=FinancialTransaction.Status.CONFIRMED,
+                transaction_type=FinancialTransaction.TransactionType.PAYMENT,
+                reversals__isnull=True,
+                transaction_date__year=year,
+                transaction_date__month=month,
+            ).aggregate(total=Sum("credit"))["total"]
+            or ZERO
+        )
 
         values.append(float(total))
 
@@ -275,10 +278,9 @@ def _admin_dashboard_context(user):
 
     if eligible:
         attendance_rate = round(
-            (
-                attendance_totals["present"]
-                + attendance_totals["late"]
-            ) * 100 / eligible,
+            (attendance_totals["present"] + attendance_totals["late"])
+            * 100
+            / eligible,
             1,
         )
 
@@ -355,25 +357,30 @@ def _teacher_dashboard_context(user):
             "risk_total": 0,
         }
 
-    assignments = TeachingAssignment.objects.filter(
-        teacher=teacher,
-        offering__is_active=True,
-    ).select_related(
-        "offering__course",
-        "offering__course_unit",
-        "offering__academic_year",
-        "offering__semester",
-    ).annotate(
-        enrolled_count=Count(
-            "offering__student_enrollments",
-            filter=Q(
-                offering__student_enrollments__status=UnitEnrollment.Status.ACTIVE
-            ),
-            distinct=True,
+    assignments = (
+        TeachingAssignment.objects.filter(
+            teacher=teacher,
+            offering__is_active=True,
         )
-    ).order_by(
-        "offering__course__name",
-        "offering__course_unit__name",
+        .select_related(
+            "offering__course",
+            "offering__course_unit",
+            "offering__academic_year",
+            "offering__semester",
+        )
+        .annotate(
+            enrolled_count=Count(
+                "offering__student_enrollments",
+                filter=Q(
+                    offering__student_enrollments__status=UnitEnrollment.Status.ACTIVE
+                ),
+                distinct=True,
+            )
+        )
+        .order_by(
+            "offering__course__name",
+            "offering__course_unit__name",
+        )
     )
 
     offering_ids = list(assignments.values_list("offering_id", flat=True))
@@ -421,23 +428,22 @@ def _teacher_dashboard_context(user):
 
     attendance_rate = (
         round(
-            (
-                attendance_counts["present"]
-                + attendance_counts["late"]
-            ) * 100 / denominator,
+            (attendance_counts["present"] + attendance_counts["late"])
+            * 100
+            / denominator,
             1,
         )
-        if denominator else None
+        if denominator
+        else None
     )
 
     attendance_rows = records.values("status").annotate(total=Count("id"))
-    attendance_map = {
-        row["status"]: row["total"] for row in attendance_rows
-    }
+    attendance_map = {row["status"]: row["total"] for row in attendance_rows}
 
     attendance_chart = {
         "labels": [
-            label for value, label in AttendanceRecord.Status.choices
+            label
+            for value, label in AttendanceRecord.Status.choices
             if attendance_map.get(value, 0)
         ],
         "values": [
@@ -455,9 +461,9 @@ def _teacher_dashboard_context(user):
 
     pending_marking = submissions.filter(marks__isnull=True).count()
 
-    marked = submissions.filter(
-        marks__isnull=False
-    ).select_related("assessment")
+    marked = submissions.filter(marks__isnull=False).select_related(
+        "assessment"
+    )
 
     awarded = ZERO
     possible = ZERO
@@ -467,13 +473,16 @@ def _teacher_dashboard_context(user):
         possible += Decimal(str(submission.assessment.max_marks))
 
     performance_average = (
-        round(float(awarded / possible * 100), 1)
-        if possible else None
+        round(float(awarded / possible * 100), 1) if possible else None
     )
 
-    latest_prediction = RiskPrediction.objects.filter(
-        unit_enrollment_id=OuterRef("unit_enrollment_id"),
-    ).order_by("-generated_at", "-pk").values("pk")[:1]
+    latest_prediction = (
+        RiskPrediction.objects.filter(
+            unit_enrollment_id=OuterRef("unit_enrollment_id"),
+        )
+        .order_by("-generated_at", "-pk")
+        .values("pk")[:1]
+    )
 
     current_risks = RiskPrediction.objects.filter(
         pk=Subquery(latest_prediction),
@@ -484,9 +493,7 @@ def _teacher_dashboard_context(user):
         total=Count("pk")
     )
 
-    risk_map = {
-        row["risk_level"]: row["total"] for row in risk_counts
-    }
+    risk_map = {row["risk_level"]: row["total"] for row in risk_counts}
 
     risk_levels = [
         (RiskPrediction.RiskLevel.HIGH, "High"),
@@ -498,9 +505,7 @@ def _teacher_dashboard_context(user):
     unit_attendance = []
 
     for assignment in assignments:
-        unit_records = records.filter(
-            session__offering=assignment.offering
-        )
+        unit_records = records.filter(session__offering=assignment.offering)
 
         counts = unit_records.aggregate(
             present=Count(
@@ -521,11 +526,11 @@ def _teacher_dashboard_context(user):
 
         rate = (
             round(
-                (counts["present"] + counts["late"])
-                * 100 / unit_total,
+                (counts["present"] + counts["late"]) * 100 / unit_total,
                 1,
             )
-            if unit_total else None
+            if unit_total
+            else None
         )
 
         unit_attendance.append({
@@ -534,14 +539,18 @@ def _teacher_dashboard_context(user):
             "records": unit_total,
         })
 
-    upcoming_assessments = Assessment.objects.filter(
-        offering_id__in=offering_ids,
-        is_published=True,
-        due_date__gte=timezone.now(),
-    ).select_related(
-        "offering__course",
-        "offering__course_unit",
-    ).order_by("due_date")[:6]
+    upcoming_assessments = (
+        Assessment.objects.filter(
+            offering_id__in=offering_ids,
+            is_published=True,
+            due_date__gte=timezone.now(),
+        )
+        .select_related(
+            "offering__course",
+            "offering__course_unit",
+        )
+        .order_by("due_date")[:6]
+    )
 
     return {
         "role": "TEACHER",
@@ -558,11 +567,11 @@ def _teacher_dashboard_context(user):
         "attendance_chart": attendance_chart,
         "risk_chart": {
             "labels": [
-                label for value, label in risk_levels
-                if risk_map.get(value, 0)
+                label for value, label in risk_levels if risk_map.get(value, 0)
             ],
             "values": [
-                risk_map[value] for value, label in risk_levels
+                risk_map[value]
+                for value, label in risk_levels
                 if risk_map.get(value, 0)
             ],
         },
@@ -585,40 +594,47 @@ def _teacher_dashboard_context(user):
 
 
 def _get_student_units(student):
-    return UnitEnrollment.objects.filter(
-        student=student,
-        status=UnitEnrollment.Status.ACTIVE,
-        offering__is_active=True,
-    ).select_related(
-        "offering__course",
-        "offering__course_unit",
-        "offering__academic_year",
-        "offering__semester",
-    ).prefetch_related(
-        "offering__teaching_assignments__teacher__user"
-    ).order_by(
-        "offering__course__name",
-        "offering__course_unit__name",
+    return (
+        UnitEnrollment.objects.filter(
+            student=student,
+            status=UnitEnrollment.Status.ACTIVE,
+            offering__is_active=True,
+        )
+        .select_related(
+            "offering__course",
+            "offering__course_unit",
+            "offering__academic_year",
+            "offering__semester",
+        )
+        .prefetch_related("offering__teaching_assignments__teacher__user")
+        .order_by(
+            "offering__course__name",
+            "offering__course_unit__name",
+        )
     )
 
 
 def _get_latest_student_predictions(student_units):
     unit_ids = list(student_units.values_list("pk", flat=True))
 
-    latest_prediction_id = RiskPrediction.objects.filter(
-        unit_enrollment_id=OuterRef("unit_enrollment_id"),
-    ).order_by("-generated_at", "-pk").values("pk")[:1]
+    latest_prediction_id = (
+        RiskPrediction.objects.filter(
+            unit_enrollment_id=OuterRef("unit_enrollment_id"),
+        )
+        .order_by("-generated_at", "-pk")
+        .values("pk")[:1]
+    )
 
     return list(
         RiskPrediction.objects.filter(
             pk=Subquery(latest_prediction_id),
             unit_enrollment_id__in=unit_ids,
-        ).select_related(
+        )
+        .select_related(
             "unit_enrollment__offering__course_unit",
             "unit_enrollment__offering__course",
-        ).order_by(
-            "unit_enrollment__offering__course_unit__name"
         )
+        .order_by("unit_enrollment__offering__course_unit__name")
     )
 
 
@@ -659,9 +675,7 @@ def _student_risk_feed(user):
 
 
 def _student_dashboard_context(user):
-    student = Student.objects.select_related("user").filter(
-        user=user
-    ).first()
+    student = Student.objects.select_related("user").filter(user=user).first()
 
     if not student:
         return {
@@ -693,8 +707,6 @@ def _student_dashboard_context(user):
     student_units = _get_student_units(student)
     unit_ids = list(student_units.values_list("pk", flat=True))
 
-    # Refresh risk predictions. The engine should avoid duplicate
-    # predictions when the underlying feature snapshot has not changed.
     for enrollment in student_units:
         generate_unit_risk_prediction(enrollment)
 
@@ -703,9 +715,9 @@ def _student_dashboard_context(user):
         session__status=AttendanceSession.Status.COMPLETED,
     )
 
-    attendance_counts = attendance_records.values(
-        "status"
-    ).annotate(total=Count("id"))
+    attendance_counts = attendance_records.values("status").annotate(
+        total=Count("id")
+    )
 
     attendance_map = {
         row["status"]: row["total"] for row in attendance_counts
@@ -725,15 +737,19 @@ def _student_dashboard_context(user):
             (
                 attendance_map.get(AttendanceRecord.Status.PRESENT, 0)
                 + attendance_map.get(AttendanceRecord.Status.LATE, 0)
-            ) * 100 / denominator,
+            )
+            * 100
+            / denominator,
             1,
         )
-        if denominator else None
+        if denominator
+        else None
     )
 
     attendance_chart = {
         "labels": [
-            label for value, label in AttendanceRecord.Status.choices
+            label
+            for value, label in AttendanceRecord.Status.choices
             if attendance_map.get(value, 0)
         ],
         "values": [
@@ -752,9 +768,7 @@ def _student_dashboard_context(user):
             **result,
         })
 
-    final_results = [
-        item for item in unit_results if item["is_final"]
-    ]
+    final_results = [item for item in unit_results if item["is_final"]]
 
     final_average = (
         round(
@@ -762,7 +776,8 @@ def _student_dashboard_context(user):
             / len(final_results),
             1,
         )
-        if final_results else None
+        if final_results
+        else None
     )
 
     performance_chart = {
@@ -771,9 +786,7 @@ def _student_dashboard_context(user):
             or item["enrollment"].offering.course_unit.name
             for item in final_results
         ],
-        "values": [
-            float(item["percentage"]) for item in final_results
-        ],
+        "values": [float(item["percentage"]) for item in final_results],
     }
 
     risk_predictions = _get_latest_student_predictions(student_units)
@@ -819,17 +832,12 @@ def _student_dashboard_context(user):
             "has_readiness": bool(readiness),
         })
 
-    from finance.models import FeeInvoice
-    from finance.services import get_invoice_balance
-
     invoices = FeeInvoice.objects.filter(
         student=student,
         status=FeeInvoice.Status.ISSUED,
     )
 
-    invoice_balances = [
-        get_invoice_balance(invoice) for invoice in invoices
-    ]
+    invoice_balances = [get_invoice_balance(invoice) for invoice in invoices]
 
     invoice_balance = sum(
         (max(balance, ZERO) for balance in invoice_balances),
@@ -841,13 +849,18 @@ def _student_dashboard_context(user):
         status=FinancialTransaction.Status.CONFIRMED,
     ).order_by("-transaction_date")[:5]
 
-    active_course_enrollment = StudentEnrollment.objects.filter(
-        student=student,
-        status=StudentEnrollment.Status.ACTIVE,
-    ).select_related(
-        "course",
-        "academic_year",
-    ).order_by("-academic_year__start_date").first()
+    active_course_enrollment = (
+        StudentEnrollment.objects.filter(
+            student=student,
+            status=StudentEnrollment.Status.ACTIVE,
+        )
+        .select_related(
+            "course",
+            "academic_year",
+        )
+        .order_by("-academic_year__start_date")
+        .first()
+    )
 
     return {
         "role": "STUDENT",
@@ -874,7 +887,6 @@ def home(request):
     user = request.user
     role = "ADMIN" if user.is_superuser else user.role
 
-    # The polling endpoint is available only to authenticated students.
     if request.GET.get("risk_feed") == "1":
         if role != "STUDENT":
             return JsonResponse(
@@ -912,7 +924,6 @@ def home(request):
         )
 
     if role == "FINANCE":
-        from django.shortcuts import redirect
         return redirect("finance:dashboard")
 
     return render(

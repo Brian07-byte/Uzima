@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Fee Structures — Uzima{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-3 px-md-4" style="max-width: 1200px;">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">Course Fee Structures</h2>
+      <p class="text-muted mb-0">Filter by course, academic year, or semester, or sync missing fee structures.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'finance:fee_structure_create' %}" class="btn btn-primary rounded-3">+ New Fee Structure</a>
+      <a href="{% url 'finance:fee_structure_bulk_sync' %}" class="btn btn-success rounded-3">Bulk Sync Fees</a>
+      <a href="{% url 'finance:dashboard' %}" class="btn btn-outline-secondary rounded-3">Finance Dashboard</a>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-3 p-md-4">
+      <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Course</label>
+          <select name="course" class="form-select">
+            <option value="">All Courses</option>
+            {% for course in courses %}
+              <option value="{{ course.pk }}" {% if selected_course == course.pk|stringformat:"s" %}selected{% endif %}>
+                {{ course.code }} — {{ course.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Academic Year</label>
+          <select name="academic_year" class="form-select">
+            <option value="">All Academic Years</option>
+            {% for yr in academic_years %}
+              <option value="{{ yr.pk }}" {% if selected_academic_year == yr.pk|stringformat:"s" %}selected{% endif %}>
+                {{ yr.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Semester</label>
+          <select name="semester" class="form-select">
+            <option value="">All Semesters</option>
+            {% for sem in semesters %}
+              <option value="{{ sem.pk }}" {% if selected_semester == sem.pk|stringformat:"s" %}selected{% endif %}>
+                {{ sem.name }} ({{ sem.academic_year.name }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+          <button type="submit" class="btn btn-dark rounded-3 w-100">Filter</button>
+          <a href="{% url 'finance:fee_structure_list' %}" class="btn btn-light border rounded-3">Reset</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm rounded-4">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Course</th>
+            <th>Academic Year</th>
+            <th>Semester</th>
+            <th>Study Year</th>
+            <th class="text-end">Amount (KES)</th>
+            <th>Status</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for fee in fee_structures %}
+            <tr>
+              <td class="fw-semibold">{{ fee.course.code }} — {{ fee.course.name }}</td>
+              <td>{{ fee.academic_year.name }}</td>
+              <td>{{ fee.semester.name }}</td>
+              <td>Year {{ fee.study_year }}</td>
+              <td class="text-end fw-semibold">{{ fee.amount|floatformat:2 }}</td>
+              <td>
+                {% if fee.is_active %}
+                  <span class="badge bg-success-subtle text-success">Active</span>
+                {% else %}
+                  <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <a href="{% url 'finance:fee_structure_update' fee.pk %}" class="btn btn-sm btn-outline-primary rounded-3">Edit</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="7" class="text-center py-4 text-muted">
+                No fee structures match the current filter.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
