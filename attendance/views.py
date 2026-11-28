@@ -3,11 +3,11 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
+from django.utils import timezone
 
 from school.models import CourseUnitOffering
 from students.models import Student, UnitEnrollment
-from teachers.models import TeacherProfile, TeachingAssignment
+from teachers.models import TeacherProfile
 
 from .forms import AttendanceMarkFormSet, AttendanceSessionForm
 from .models import AttendanceRecord, AttendanceSession
@@ -130,15 +130,20 @@ def attendance_desk(request, offering_id, session_id=None):
     )
 
     next_lesson_number = _get_next_lesson_number(offering)
-    session_form = AttendanceSessionForm(
-        request.POST if request.method == "POST" and request.POST.get("action") == "create_lesson" else None,
-        initial={"lesson_number": next_lesson_number or 1},
+    is_creating_lesson = (
+        request.method == "POST"
+        and request.POST.get("action") == "create_lesson"
     )
-    if next_lesson_number:
-        session_form.fields["lesson_number"].initial = next_lesson_number
 
-    # Handle creating a new lesson right on the page
-    if request.method == "POST" and request.POST.get("action") == "create_lesson":
+    session_form = AttendanceSessionForm(
+        request.POST if is_creating_lesson else None,
+        initial={
+            "session_date": timezone.localdate(),
+            "lesson_number": next_lesson_number or 1,
+        },
+    )
+
+    if is_creating_lesson:
         if not offering.is_active:
             messages.error(request, "This unit offering is inactive.")
             return redirect("attendance:desk", offering_id=offering.pk)
@@ -151,13 +156,21 @@ def attendance_desk(request, offering_id, session_id=None):
             return redirect("attendance:desk", offering_id=offering.pk)
 
         if session_form.is_valid():
+            chosen_lesson_number = (
+                session_form.cleaned_data.get("lesson_number")
+                or next_lesson_number
+            )
+            chosen_date = (
+                session_form.cleaned_data.get("session_date")
+                or timezone.localdate()
+            )
             try:
                 new_session = create_attendance_session(
                     teacher=teacher,
                     offering_id=offering.pk,
-                    session_date=session_form.cleaned_data["session_date"],
-                    lesson_number=next_lesson_number,
-                    topic=session_form.cleaned_data["topic"],
+                    session_date=chosen_date,
+                    lesson_number=chosen_lesson_number,
+                    topic=session_form.cleaned_data.get("topic", ""),
                 )
                 messages.success(
                     request,
@@ -171,11 +184,15 @@ def attendance_desk(request, offering_id, session_id=None):
             except ValidationError as error:
                 messages.error(request, " ".join(error.messages))
         else:
-            for field_errors in session_form.errors.values():
+            for field_name, field_errors in session_form.errors.items():
                 for err in field_errors:
-                    messages.error(request, err)
+                    label = (
+                        session_form.fields[field_name].label
+                        if field_name in session_form.fields
+                        else field_name
+                    )
+                    messages.error(request, f"{label}: {err}")
 
-    # Determine active session to mark/inspect
     active_session = None
     if session_id:
         active_session = get_object_or_404(
@@ -192,7 +209,14 @@ def attendance_desk(request, offering_id, session_id=None):
             )
         if not active_session and sessions:
             active_session = (
-                next((s for s in sessions if s.status == AttendanceSession.Status.SCHEDULED), None)
+                next(
+                    (
+                        s
+                        for s in sessions
+                        if s.status == AttendanceSession.Status.SCHEDULED
+                    ),
+                    None,
+                )
                 or sessions[0]
             )
 
@@ -228,10 +252,13 @@ def attendance_desk(request, offering_id, session_id=None):
                 for enrollment in roster
             ]
 
-        if request.method == "POST" and request.POST.get("action") == "save_attendance":
+        if (
+            request.method == "POST"
+            and request.POST.get("action") == "save_attendance"
+        ):
             if not can_mark:
                 raise PermissionDenied("You cannot mark another teacher's session.")
-            formset = AttendanceMarkFormSet(request.POST)
+            formset = AttendanceMarkFormSet(request.POST, initial=initial)
             if formset.is_valid():
                 attendance_data = [
                     {
@@ -269,6 +296,13 @@ def attendance_desk(request, offering_id, session_id=None):
                     )
                 except ValidationError as error:
                     messages.error(request, " ".join(error.messages))
+            else:
+                for err in formset.non_form_errors():
+                    messages.error(request, err)
+                for f in formset:
+                    for field_name, field_errors in f.errors.items():
+                        for err in field_errors:
+                            messages.error(request, f"{field_name}: {err}")
         else:
             formset = AttendanceMarkFormSet(initial=initial)
 
@@ -287,6 +321,7 @@ def attendance_desk(request, offering_id, session_id=None):
             "next_lesson_number": next_lesson_number,
             "rows": rows,
             "roster": roster,
+            "formset": formset,
             "is_correction": is_correction,
             "can_mark": can_mark,
             "lesson_summary": lesson_summary,

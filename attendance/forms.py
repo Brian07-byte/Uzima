@@ -1,10 +1,22 @@
 from django import forms
 from django.forms import formset_factory
 
-from .models import AttendanceSession, AttendanceRecord
+from .models import AttendanceRecord, AttendanceSession
 
 
 class AttendanceSessionForm(forms.ModelForm):
+    lesson_number = forms.IntegerField(
+        required=False,
+        min_value=1,
+        widget=forms.NumberInput(
+            attrs={
+                "min": 1,
+                "class": "form-control",
+                "placeholder": "Auto-assigned if blank",
+            }
+        ),
+    )
+
     class Meta:
         model = AttendanceSession
         fields = [
@@ -20,13 +32,6 @@ class AttendanceSessionForm(forms.ModelForm):
                     "class": "form-control",
                 }
             ),
-            "lesson_number": forms.NumberInput(
-                attrs={
-                    "min": 1,
-                    "class": "form-control",
-                    "placeholder": "Enter lesson number",
-                }
-            ),
             "topic": forms.TextInput(
                 attrs={
                     "class": "form-control",
@@ -36,9 +41,9 @@ class AttendanceSessionForm(forms.ModelForm):
         }
 
     def clean_lesson_number(self):
-        lesson_number = self.cleaned_data["lesson_number"]
+        lesson_number = self.cleaned_data.get("lesson_number")
 
-        if lesson_number < 1:
+        if lesson_number is not None and lesson_number < 1:
             raise forms.ValidationError(
                 "Lesson number must be at least 1."
             )

@@ -2,234 +2,264 @@ from decimal import Decimal
 from pathlib import Path
 
 from django.conf import settings
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 from django.utils import timezone
+import joblib
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, roc_auc_score
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
 
 from academics.models import Assessment, AssessmentSubmission
-from academics.services import calculate_unit_grade
 from risk_predictions.models import PredictionModelVersion
-from risk_predictions.services import (
+from risk_predictions.services.features import (
+    COURSEWORK_MAX_TOTAL,
     COURSEWORK_TYPES,
     FEATURE_KEYS,
+    PASS_MARK_THRESHOLD,
     build_pre_exam_features,
     extract_flat_feature_vector,
 )
+from risk_predictions.services.prediction_engine import evaluate_pre_exam_risk
 from students.models import UnitEnrollment
-
-
-def _has_exam_mark(enrollment):
-    return AssessmentSubmission.objects.filter(
-        unit_enrollment=enrollment,
-        assessment__offering=enrollment.offering,
-        assessment__assessment_type=Assessment.Type.EXAM,
-        marks__isnull=False,
-    ).exists()
-
-
-def _label_from_outcome(enrollment, pass_mark=Decimal("50.00")):
-    """
-    Returns 1 (at-risk / failed) or 0 (passed) when exam or coursework
-    data is available. Returns None if no attendance or coursework exists yet.
-    """
-    grade_info = calculate_unit_grade(enrollment)
-    total_marks = grade_info.get("total_marks")
-    if total_marks is not None and _has_exam_mark(enrollment):
-        return 1 if Decimal(str(total_marks)) < pass_mark else 0
-
-    payload = build_pre_exam_features(enrollment)
-    att_pct = payload["attendance"]["attendance_rate_pct"]
-    cw_pct = payload["coursework"]["coursework_pct_of_30"]
-    has_any_cw = AssessmentSubmission.objects.filter(
-        unit_enrollment=enrollment,
-        assessment__offering=enrollment.offering,
-        assessment__assessment_type__in=COURSEWORK_TYPES,
-        marks__isnull=False,
-    ).exists()
-
-    if att_pct is None and not has_any_cw:
-        return None
-
-    low_att = att_pct is not None and att_pct < 65.0
-    low_cw = has_any_cw and cw_pct < 40.0
-    return 1 if (low_att or low_cw) else 0
 
 
 class Command(BaseCommand):
     help = (
-        "Train and register a pre-exam student risk model using "
-        "attendance and coursework features."
+        "Train a scikit-learn pre-exam risk classifier on historical enrollments, "
+        "save it as an active PredictionModelVersion, and refresh active predictions."
     )
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "--model-version",
-            type=str,
-            default=timezone.localdate().strftime("v%Y.%m.%d"),
-            help="Model version string (e.g., v1.0).",
-        )
-        parser.add_argument(
             "--name",
-            type=str,
-            default="PreExamRiskModel",
-            help="Model name in PredictionModelVersion.",
+            default="PreExamRiskClassifier",
+            help="Model name stored on PredictionModelVersion.",
         )
         parser.add_argument(
-            "--pass-mark",
-            type=float,
-            default=50.0,
-            help="Passing total mark out of 100 (default: 50.0).",
+            "--model-version",
+            default=None,
+            help="Version string (defaults to timestamp-based version).",
+        )
+        parser.add_argument(
+            "--min-samples",
+            type=int,
+            default=10,
+            help="Minimum labeled historical enrollments required to train.",
+        )
+        parser.add_argument(
+            "--include-active-offerings",
+            action="store_true",
+            help="Include enrollments from active offerings if historical count is small.",
+        )
+        parser.add_argument(
+            "--skip-refresh",
+            action="store_true",
+            help="Skip re-scoring active unit enrollments after activating the model.",
         )
 
-    def handle(self, *args, **options):
-        name = options["name"]
-        version = options["model_version"]
-        pass_mark = Decimal(str(options["pass_mark"]))
+    def _derive_historical_label(self, enrollment, features):
+        """
+        Derive binary risk target (1 = at-risk / likely below pass threshold, 0 = on track)
+        from recorded final exam marks or combined coursework + attendance standing.
+        """
+        exam_sub = (
+            AssessmentSubmission.objects.filter(
+                unit_enrollment=enrollment,
+                assessment__offering=enrollment.offering,
+                assessment__assessment_type=Assessment.Type.EXAM,
+                marks__isnull=False,
+            )
+            .select_related("assessment")
+            .first()
+        )
 
-        enrollments = UnitEnrollment.objects.select_related(
+        cw_earned = Decimal(str((features.get("coursework") or {}).get("earned_marks") or 0.0))
+
+        if exam_sub:
+            exam_max = Decimal(str(exam_sub.assessment.max_marks or 70))
+            exam_marks = Decimal(str(exam_sub.marks))
+            scaled_exam = (
+                (exam_marks / exam_max) * Decimal("70.00")
+                if exam_max > 0
+                else Decimal("0.00")
+            )
+            total_projected = cw_earned + scaled_exam
+            return 1 if total_projected < PASS_MARK_THRESHOLD else 0
+
+        att_pct = (features.get("attendance") or {}).get("attendance_rate_pct")
+        att_val = Decimal(str(att_pct)) if att_pct is not None else Decimal("75.00")
+        cw_pass_cutoff = COURSEWORK_MAX_TOTAL * Decimal("0.50")
+
+        if att_val < Decimal("75.00") or cw_earned < cw_pass_cutoff:
+            return 1
+        return 0
+
+    def _collect_training_dataset(self, include_active_offerings):
+        qs = UnitEnrollment.objects.select_related(
+            "student",
+            "offering__course_unit",
+            "offering__course",
+            "offering__semester",
+            "offering__academic_year",
+        )
+
+        if not include_active_offerings:
+            qs = qs.filter(offering__is_active=False)
+
+        features_list = []
+        labels = []
+
+        for enrollment in qs:
+            has_cw = AssessmentSubmission.objects.filter(
+                unit_enrollment=enrollment,
+                assessment__offering=enrollment.offering,
+                assessment__assessment_type__in=COURSEWORK_TYPES,
+                marks__isnull=False,
+            ).exists()
+            has_att = enrollment.attendance_records.exclude(
+                session__status="CANCELLED"
+            ).exists()
+
+            if not has_cw and not has_att:
+                continue
+
+            features = build_pre_exam_features(enrollment)
+            vector = extract_flat_feature_vector(features)
+            label = self._derive_historical_label(enrollment, features)
+
+            features_list.append(vector)
+            labels.append(label)
+
+        return features_list, labels
+
+    def _refresh_active_predictions(self):
+        active_enrollments = UnitEnrollment.objects.filter(
+            status=UnitEnrollment.Status.ACTIVE,
+            offering__is_active=True,
+        ).select_related(
             "student__user",
             "offering__course_unit",
             "offering__course",
+            "offering__semester",
+            "offering__academic_year",
         )
 
-        X_rows = []
-        y_rows = []
+        refreshed_count = 0
+        ml_scored_count = 0
 
-        for enrollment in enrollments.iterator():
-            label = _label_from_outcome(enrollment, pass_mark=pass_mark)
-            if label is None:
-                continue
-            features = build_pre_exam_features(enrollment)
-            X_rows.append(extract_flat_feature_vector(features))
-            y_rows.append(label)
+        for enrollment in active_enrollments:
+            pred = evaluate_pre_exam_risk(enrollment, save_snapshot=True)
+            refreshed_count += 1
+            if pred.prediction_method == pred.Method.ML:
+                ml_scored_count += 1
 
-        total_records = len(X_rows)
-        failed_records = sum(y_rows)
-        passed_records = total_records - failed_records
+        return refreshed_count, ml_scored_count
 
-        if total_records < 10 or len(set(y_rows)) < 2:
-            self.stdout.write(
-                self.style.WARNING(
-                    f"Only {total_records} labeled records with "
-                    f"{len(set(y_rows))} class(es) found. "
-                    "Skipping ML fit; the risk engine will use the "
-                    "pre-exam baseline until more labeled data is available."
-                )
+    @transaction.atomic
+    def handle(self, *args, **options):
+        min_samples = options["min_samples"]
+        include_active = options["include_active_offerings"]
+        skip_refresh = options["skip_refresh"]
+        model_name = options["name"]
+        now = timezone.now()
+        version_str = options["model_version"] or now.strftime("v%Y%m%d.%H%M%S")
+
+        X, y = self._collect_training_dataset(include_active_offerings=include_active)
+
+        if len(X) < min_samples:
+            raise CommandError(
+                f"Found only {len(X)} eligible enrollment record(s) (minimum required: {min_samples}). "
+                "Seed or record more attendance/coursework data, or pass --min-samples / --include-active-offerings."
             )
-            return
 
-        try:
-            import joblib
-            from sklearn.ensemble import RandomForestClassifier
-            from sklearn.metrics import (
-                accuracy_score,
-                f1_score,
-                precision_score,
-                recall_score,
+        if len(set(y)) < 2:
+            raise CommandError(
+                "Training labels contain only a single class (all 0 or all 1). "
+                "Include both at-risk and on-track student records before training."
             )
-            from sklearn.model_selection import train_test_split
-            from sklearn.pipeline import Pipeline
-            from sklearn.preprocessing import StandardScaler
-        except ImportError as exc:
-            self.stdout.write(
-                self.style.ERROR(
-                    f"Missing ML dependency (scikit-learn / joblib): {exc}"
-                )
-            )
-            return
 
-        model_version, _ = PredictionModelVersion.objects.update_or_create(
-            name=name,
-            version=version,
-            defaults={
-                "algorithm": "StandardScaler + RandomForestClassifier",
-                "description": (
-                    "Pre-exam risk classifier trained on attendance and "
-                    "coursework features (CAT 1, CAT 2, Assignment 1, Assignment 2)."
-                ),
-                "status": PredictionModelVersion.Status.TRAINING,
-                "training_records": total_records,
-                "passed_records": passed_records,
-                "failed_records": failed_records,
-                "feature_names": FEATURE_KEYS,
-            },
+        pipeline = Pipeline(
+            steps=[
+                ("imputer", SimpleImputer(strategy="median")),
+                ("classifier", LogisticRegression(max_iter=1000, class_weight="balanced")),
+            ]
         )
 
-        try:
-            test_size = 0.25 if total_records >= 20 else 0.2
-            stratify_target = (
-                y_rows if min(passed_records, failed_records) >= 2 else None
-            )
+        metrics_summary = {}
+        if len(X) >= 12:
+            stratify_target = y if min(y.count(0), y.count(1)) >= 2 else None
             X_train, X_test, y_train, y_test = train_test_split(
-                X_rows,
-                y_rows,
-                test_size=test_size,
+                X,
+                y,
+                test_size=0.25,
                 random_state=42,
                 stratify=stratify_target,
             )
+            pipeline.fit(X_train, y_train)
+            y_pred = pipeline.predict(X_test)
+            metrics_summary["accuracy"] = round(float(accuracy_score(y_test, y_pred)), 4)
+            if len(set(y_test)) == 2 and hasattr(pipeline, "predict_proba"):
+                probs = pipeline.predict_proba(X_test)[:, 1]
+                metrics_summary["roc_auc"] = round(float(roc_auc_score(y_test, probs)), 4)
+        else:
+            pipeline.fit(X, y)
+            train_preds = pipeline.predict(X)
+            metrics_summary["train_accuracy"] = round(float(accuracy_score(y, train_preds)), 4)
 
-            clf = Pipeline(
-                [
-                    ("scaler", StandardScaler()),
-                    (
-                        "model",
-                        RandomForestClassifier(
-                            n_estimators=150,
-                            random_state=42,
-                            class_weight="balanced",
-                        ),
-                    ),
-                ]
+        base_dir = Path(getattr(settings, "BASE_DIR", "."))
+        media_root = Path(getattr(settings, "MEDIA_ROOT", base_dir / "media"))
+        models_dir = media_root / "risk_models"
+        models_dir.mkdir(parents=True, exist_ok=True)
+
+        filename = f"{model_name.lower()}_{version_str.replace('.', '_')}.joblib"
+        disk_path = models_dir / filename
+        joblib.dump(pipeline, disk_path)
+
+        try:
+            relative_model_path = str(disk_path.relative_to(base_dir))
+        except ValueError:
+            relative_model_path = str(disk_path)
+
+        inactive_status = next(
+            (
+                choice_value
+                for choice_value, _ in PredictionModelVersion.Status.choices
+                if choice_value != PredictionModelVersion.Status.ACTIVE
+            ),
+            PredictionModelVersion.Status.ACTIVE,
+        )
+
+        PredictionModelVersion.objects.filter(
+            status=PredictionModelVersion.Status.ACTIVE,
+        ).update(status=inactive_status)
+
+        model_version = PredictionModelVersion.objects.create(
+            name=model_name,
+            version=version_str,
+            algorithm="LogisticRegression (Pipeline + Median Imputer)",
+            feature_names=list(FEATURE_KEYS),
+            model_file=relative_model_path,
+            training_records=len(X),
+            evaluation_metrics=metrics_summary,
+            status=PredictionModelVersion.Status.ACTIVE,
+            trained_at=now,
+        )
+
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"Trained and activated {model_version.name} {model_version.version} "
+                f"on {len(X)} record(s) -> {relative_model_path} | Metrics: {metrics_summary}"
             )
-            clf.fit(X_train, y_train)
+        )
 
-            y_pred = clf.predict(X_test)
-            metrics = {
-                "accuracy": round(float(accuracy_score(y_test, y_pred)), 4),
-                "precision": round(
-                    float(precision_score(y_test, y_pred, zero_division=0)), 4
-                ),
-                "recall": round(
-                    float(recall_score(y_test, y_pred, zero_division=0)), 4
-                ),
-                "f1": round(float(f1_score(y_test, y_pred, zero_division=0)), 4),
-            }
-
-            base_dir = Path(getattr(settings, "BASE_DIR", "."))
-            artifacts_dir = base_dir / "ml_artifacts" / "risk_predictions"
-            artifacts_dir.mkdir(parents=True, exist_ok=True)
-            artifact_path = artifacts_dir / f"{name}_{version}.joblib"
-            joblib.dump(clf, artifact_path)
-
-            PredictionModelVersion.objects.filter(
-                status__in=[
-                    PredictionModelVersion.Status.ACTIVE,
-                    PredictionModelVersion.Status.TRAINING,
-                ]
-            ).exclude(pk=model_version.pk).update(
-                status=PredictionModelVersion.Status.INACTIVE
-            )
-
-            rel_path = str(artifact_path.relative_to(base_dir))
-            model_version.status = PredictionModelVersion.Status.ACTIVE
-            model_version.model_file = rel_path
-            model_version.evaluation_metrics = metrics
-            model_version.trained_at = timezone.now()
-            model_version.save(
-                update_fields=[
-                    "status",
-                    "model_file",
-                    "evaluation_metrics",
-                    "trained_at",
-                ]
-            )
-
+        if not skip_refresh:
+            refreshed_count, ml_scored_count = self._refresh_active_predictions()
             self.stdout.write(
                 self.style.SUCCESS(
-                    f"Trained {model_version} "
-                    f"(records={total_records}, metrics={metrics}) -> {rel_path}"
+                    f"Refreshed {refreshed_count} active enrollment prediction(s) "
+                    f"({ml_scored_count} scored via ML)."
                 )
             )
-        except Exception as exc:
-            model_version.status = PredictionModelVersion.Status.FAILED
-            model_version.save(update_fields=["status"])
-            self.stdout.write(self.style.ERROR(f"Training failed: {exc}"))

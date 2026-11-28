@@ -9,12 +9,22 @@
 {% endblock %}
 
 {% block content %}
-<div class="container py-4">
-  <div class="mb-4">
-    <h2 class="fw-bold mb-1">Institution Pre-Exam Risk Summary</h2>
-    <p class="text-muted mb-0">
-      Institution-wide pre-exam risk across active enrollments (attendance + coursework only).
-    </p>
+<div
+  class="container py-4"
+  id="adminRiskSummaryRoot"
+  data-refresh-url="{{ request.get_full_path }}"
+  data-state-signature="{{ total_enrollments|default:0 }}|{{ high_risk_count|default:0 }}|{{ medium_risk_count|default:0 }}|{{ low_risk_count|default:0 }}|{{ insufficient_count|default:0 }}|{{ open_interventions_count|default:0 }}|{{ unit_rows|length }}"
+>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">Institution Pre-Exam Risk Summary</h2>
+      <p class="text-muted mb-0">
+        Institution-wide pre-exam risk across active enrollments (attendance + coursework only).
+      </p>
+    </div>
+    <button type="button" id="adminManualRefreshBtn" class="btn btn-outline-secondary btn-sm" title="Refresh now">
+      <i class="bi bi-arrow-clockwise"></i> Refresh Summary
+    </button>
   </div>
 
   <!-- KPI Row -->
@@ -130,6 +140,7 @@
               data-medium="{{ row.medium }}"
               data-low="{{ row.low }}"
               data-insuff="{{ row.insufficient }}"
+              data-row-sig="{{ row.offering.pk }}:{{ row.total }}:{{ row.high }}:{{ row.medium }}:{{ row.low }}:{{ row.insufficient }}"
             >
               <td>
                 <span class="fw-semibold">{{ row.offering.course_unit.code }}</span> — {{ row.offering.course_unit.name }}
@@ -156,6 +167,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+  const root = document.getElementById("adminRiskSummaryRoot");
   const unitRows = Array.from(document.querySelectorAll("#adminUnitTable tbody tr.admin-unit-row"));
   const chartCtx = document.getElementById("adminUnitChart");
 
@@ -209,6 +221,64 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     });
   }
+
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) {
+      window.location.reload();
+    }
+  });
+
+  const manualRefreshBtn = document.getElementById("adminManualRefreshBtn");
+  if (manualRefreshBtn) {
+    manualRefreshBtn.addEventListener("click", function () {
+      window.location.reload();
+    });
+  }
+
+  function buildFingerprint(containerEl, rowList) {
+    const baseSig = containerEl ? (containerEl.dataset.stateSignature || "") : "";
+    const rowSigs = rowList.map(r => r.dataset.rowSig || "").join(";");
+    return baseSig + "||" + rowSigs;
+  }
+
+  const initialFingerprint = buildFingerprint(root, unitRows);
+  const refreshUrl = (root && root.dataset.refreshUrl) ? root.dataset.refreshUrl : window.location.href;
+
+  setInterval(function () {
+    if (document.hidden) {
+      return;
+    }
+    if (searchInput && document.activeElement === searchInput && searchInput.value.trim() !== "") {
+      return;
+    }
+
+    fetch(refreshUrl, {
+      method: "GET",
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+      cache: "no-store"
+    })
+      .then(function (response) {
+        if (!response.ok) return null;
+        return response.text();
+      })
+      .then(function (html) {
+        if (!html) return;
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, "text/html");
+        const nextRoot = doc.getElementById("adminRiskSummaryRoot");
+        if (!nextRoot) return;
+
+        const nextRows = Array.from(doc.querySelectorAll("#adminUnitTable tbody tr.admin-unit-row"));
+        const nextFingerprint = buildFingerprint(nextRoot, nextRows);
+
+        if (nextFingerprint && nextFingerprint !== initialFingerprint) {
+          window.location.reload();
+        }
+      })
+      .catch(function () {
+        // Ignore transient network errors
+      });
+  }, 8000);
 });
 </script>
 {% endblock %}

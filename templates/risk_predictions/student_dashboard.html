@@ -9,7 +9,12 @@
 {% endblock %}
 
 {% block content %}
-<div class="container py-4">
+<div
+  class="container py-4"
+  id="studentStandingRoot"
+  data-refresh-url="{{ request.get_full_path }}"
+  data-state-signature="{{ at_risk_count|default:0 }}|{{ unit_rows|length }}"
+>
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
       <h2 class="fw-bold mb-1">My Pre-Exam Standing</h2>
@@ -17,9 +22,14 @@
         Early check based on class attendance and coursework (CAT 1, CAT 2, Assignment 1, Assignment 2).
       </p>
     </div>
-    <span class="badge {% if at_risk_count > 0 %}bg-warning text-dark{% else %}bg-success{% endif %} fs-6">
-      {{ at_risk_count }} Unit(s) Need Attention
-    </span>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="badge {% if at_risk_count > 0 %}bg-warning text-dark{% else %}bg-success{% endif %} fs-6">
+        {{ at_risk_count }} Unit(s) Need Attention
+      </span>
+      <button type="button" id="studentManualRefreshBtn" class="btn btn-outline-secondary btn-sm" title="Refresh now">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+      </button>
+    </div>
   </div>
 
   {% if unit_rows %}
@@ -33,13 +43,14 @@
     </div>
   {% endif %}
 
-  <div class="row g-3">
+  <div class="row g-3" id="studentUnitsGrid">
     {% for row in unit_rows %}
       <div
         class="col-md-6 student-unit-item"
         data-unit="{{ row.offering.course_unit.code|escapejs }}"
         data-att="{{ row.attendance.attendance_rate_pct|default:0 }}"
         data-cw="{{ row.coursework.coursework_pct_of_30|default:0 }}"
+        data-unit-sig="{{ row.offering.pk }}:{{ row.prediction.risk_level }}:{{ row.prediction.risk_probability|default:'' }}:{{ row.attendance.attendance_rate_pct|default:'' }}:{{ row.coursework.earned_marks|default:'' }}"
       >
         <div class="card unit-card shadow-sm h-100 {% if row.prediction.risk_level == 'HIGH' %}border-danger{% elif row.prediction.risk_level == 'MEDIUM' %}border-warning{% endif %}">
           <div class="card-body d-flex flex-column">
@@ -96,8 +107,10 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+  const root = document.getElementById("studentStandingRoot");
   const ctx = document.getElementById("studentProgressChart");
   const cards = Array.from(document.querySelectorAll(".student-unit-item"));
+
   if (ctx && cards.length > 0) {
     new Chart(ctx, {
       type: "bar",
@@ -126,6 +139,61 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
   }
+
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) {
+      window.location.reload();
+    }
+  });
+
+  const manualRefreshBtn = document.getElementById("studentManualRefreshBtn");
+  if (manualRefreshBtn) {
+    manualRefreshBtn.addEventListener("click", function () {
+      window.location.reload();
+    });
+  }
+
+  function buildFingerprint(containerEl, cardList) {
+    const baseSig = containerEl ? (containerEl.dataset.stateSignature || "") : "";
+    const unitSigs = cardList.map(c => c.dataset.unitSig || "").join(";");
+    return baseSig + "||" + unitSigs;
+  }
+
+  const initialFingerprint = buildFingerprint(root, cards);
+  const refreshUrl = (root && root.dataset.refreshUrl) ? root.dataset.refreshUrl : window.location.href;
+
+  setInterval(function () {
+    if (document.hidden) {
+      return;
+    }
+
+    fetch(refreshUrl, {
+      method: "GET",
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+      cache: "no-store"
+    })
+      .then(function (response) {
+        if (!response.ok) return null;
+        return response.text();
+      })
+      .then(function (html) {
+        if (!html) return;
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, "text/html");
+        const nextRoot = doc.getElementById("studentStandingRoot");
+        if (!nextRoot) return;
+
+        const nextCards = Array.from(doc.querySelectorAll(".student-unit-item"));
+        const nextFingerprint = buildFingerprint(nextRoot, nextCards);
+
+        if (nextFingerprint && nextFingerprint !== initialFingerprint) {
+          window.location.reload();
+        }
+      })
+      .catch(function () {
+        // Ignore transient network errors
+      });
+  }, 8000);
 });
 </script>
 {% endblock %}

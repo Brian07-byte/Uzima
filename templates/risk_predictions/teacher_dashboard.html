@@ -10,7 +10,12 @@
 {% endblock %}
 
 {% block content %}
-<div class="container py-4">
+<div
+  class="container py-4"
+  id="riskDashboardRoot"
+  data-refresh-url="{{ request.get_full_path }}"
+  data-state-signature="{{ high_count|default:0 }}|{{ medium_count|default:0 }}|{{ low_count|default:0 }}|{{ insufficient_count|default:0 }}|{{ at_risk_items|length }}"
+>
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
       <h2 class="fw-bold mb-1">Pre-Exam Risk Overview</h2>
@@ -19,23 +24,32 @@
       </p>
     </div>
 
-    <form method="get" class="d-flex align-items-center gap-2">
-      <select name="offering" class="form-select" onchange="this.form.submit()">
-        <option value="">All Assigned Units</option>
-        {% for off in offerings %}
-          <option value="{{ off.pk }}" {% if selected_offering_id == off.pk|stringformat:"s" %}selected{% endif %}>
-            {{ off.course_unit.code }} — {{ off.course_unit.name }}
-          </option>
-        {% endfor %}
-      </select>
-    </form>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <form method="get" class="d-flex align-items-center gap-2 mb-0">
+        <select name="offering" class="form-select" onchange="this.form.submit()">
+          <option value="">All Assigned Units</option>
+          {% for off in offerings %}
+            <option value="{{ off.pk }}" {% if selected_offering_id == off.pk|stringformat:"s" %}selected{% endif %}>
+              {{ off.course_unit.code }} — {{ off.course_unit.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </form>
+
+      <button type="button" id="manualPageRefreshBtn" class="btn btn-outline-secondary btn-sm" title="Refresh now">
+        <i class="bi bi-arrow-clockwise"></i> Refresh View
+      </button>
+    </div>
   </div>
 
   {% if offerings %}
     <div class="mb-4 d-flex flex-wrap gap-2">
       {% for off in offerings %}
-        <form method="post" action="{% url 'risk_predictions:refresh_offering_risk' off.pk %}">
+        <form method="post" action="{% url 'risk_predictions:refresh_offering_risk' off.pk %}" class="auto-refresh-form mb-0">
           {% csrf_token %}
+          {% if selected_offering_id %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          {% endif %}
           <button type="submit" class="btn btn-sm btn-outline-primary">
             Refresh {{ off.course_unit.code }}
           </button>
@@ -145,6 +159,7 @@
               data-name="{{ item.student.user.get_full_name|default:item.student.admission_number|escapejs }}"
               data-att="{{ item.attendance.attendance_rate_pct|default:0 }}"
               data-cw="{{ item.coursework.coursework_pct_of_30|default:0 }}"
+              data-row-sig="{{ item.student.pk }}:{{ item.offering.pk }}:{{ item.prediction.risk_level }}:{{ item.prediction.risk_probability|default:'' }}:{{ item.attendance.attendance_rate_pct|default:'' }}:{{ item.coursework.earned_marks|default:'' }}:{{ item.open_interventions|length }}"
             >
               <td>
                 <div class="fw-semibold">{{ item.student.user.get_full_name|default:item.student.user.username }}</div>
@@ -179,8 +194,9 @@
                     {{ item.open_interventions|length }} open intervention(s)
                   </div>
                 {% endif %}
-                <form method="post" action="{% url 'risk_predictions:log_intervention' item.enrollment.pk %}" class="row g-1">
+                <form method="post" action="{% url 'risk_predictions:log_intervention' item.enrollment.pk %}" class="row g-1 auto-refresh-form">
                   {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
                   <div class="col-sm-5">
                     <select name="action" class="form-select form-select-sm">
                       {% for code, label in action_choices %}
@@ -216,6 +232,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+  const root = document.getElementById("riskDashboardRoot");
   const distCtx = document.getElementById("teacherRiskDistChart");
   if (distCtx) {
     new Chart(distCtx, {
@@ -298,6 +315,78 @@ document.addEventListener("DOMContentLoaded", function () {
   if (searchInput) {
     searchInput.addEventListener("input", applyFilters);
   }
+
+  // Refresh immediately if restored from browser back/forward cache after an update
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) {
+      window.location.reload();
+    }
+  });
+
+  // Manual refresh button
+  const manualRefreshBtn = document.getElementById("manualPageRefreshBtn");
+  if (manualRefreshBtn) {
+    manualRefreshBtn.addEventListener("click", function () {
+      window.location.reload();
+    });
+  }
+
+  // Automatic background refresh when underlying risk/attendance/coursework records change
+  function buildCurrentFingerprint() {
+    const baseSig = root ? (root.dataset.stateSignature || "") : "";
+    const rowSigs = rows.map(function (r) { return r.dataset.rowSig || ""; }).join(";");
+    return baseSig + "||" + rowSigs;
+  }
+
+  function hasUserTypingInForm() {
+    const activeEl = document.activeElement;
+    if (!activeEl) return false;
+    if (activeEl.id === "teacherStudentSearch") return true;
+    const tag = activeEl.tagName.toLowerCase();
+    if ((tag === "input" || tag === "textarea" || tag === "select") && activeEl.value && activeEl.value.trim() !== "") {
+      return true;
+    }
+    return false;
+  }
+
+  const initialFingerprint = buildCurrentFingerprint();
+  const refreshUrl = (root && root.dataset.refreshUrl) ? root.dataset.refreshUrl : window.location.href;
+
+  setInterval(function () {
+    if (document.hidden || hasUserTypingInForm()) {
+      return;
+    }
+
+    fetch(refreshUrl, {
+      method: "GET",
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+      cache: "no-store"
+    })
+      .then(function (response) {
+        if (!response.ok) return null;
+        return response.text();
+      })
+      .then(function (html) {
+        if (!html) return;
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, "text/html");
+        const nextRoot = doc.getElementById("riskDashboardRoot");
+        if (!nextRoot) return;
+
+        const nextBaseSig = nextRoot.dataset.stateSignature || "";
+        const nextRowSigs = Array.from(doc.querySelectorAll("#teacherRiskTable tbody tr.risk-row"))
+          .map(function (r) { return r.dataset.rowSig || ""; })
+          .join(";");
+        const nextFingerprint = nextBaseSig + "||" + nextRowSigs;
+
+        if (nextFingerprint && nextFingerprint !== initialFingerprint) {
+          window.location.reload();
+        }
+      })
+      .catch(function () {
+        // Ignore transient network errors during background check
+      });
+  }, 8000);
 });
 </script>
 {% endblock %}
